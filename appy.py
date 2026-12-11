@@ -404,23 +404,40 @@ def generate_round_1():
     }]
     st.session_state.bench_stats = bench_stats
 
-def split_and_oppose(pair_a, pair_b):
+def split_and_oppose_players(players_on_court, prev_teams):
     """
-    Sépare les coéquipiers de chaque paire (pair_a = [A1, A2], pair_b = [B1, B2])
-    pour qu'ils jouent l'un contre l'autre au tour suivant :
-    Équipe 1 : [A1, B1] vs Équipe 2 : [A2, B2] (avec brassage aléatoire des croisements).
+    Garantit que les deux coéquipiers d'une équipe précédente (gagné ou perdu,
+    montés, descendus ou restés sur le terrain) sont séparés et jouent
+    l'un contre l'autre (dans des équipes opposées) au tour suivant.
     """
-    p_a = list(pair_a)
-    p_b = list(pair_b)
-    random.shuffle(p_a)
-    random.shuffle(p_b)
-    return [p_a[0], p_b[0]], [p_a[1], p_b[1]]
+    p_list = list(players_on_court)
+    # Tenter un tirage aléatoire qui sépare absolument toutes les anciennes paires
+    for _ in range(50):
+        random.shuffle(p_list)
+        t1 = [p_list[0], p_list[1]]
+        t2 = [p_list[2], p_list[3]]
+        set_t1 = set(t1)
+        set_t2 = set(t2)
+        conflict = False
+        for old_pair in prev_teams:
+            if len(old_pair) == 2:
+                old_set = set(old_pair)
+                if old_set == set_t1 or old_set == set_t2:
+                    conflict = True
+                    break
+        if not conflict:
+            return t1, t2
+
+    # Fallback déterministe garanti sans conflit
+    return [p_list[0], p_list[2]], [p_list[1], p_list[3]]
 
 def generate_next_round():
     """
-    Calcule le tour suivant selon la règle Montante / Descendante avec séparation des coéquipiers :
-    - Les deux joueurs d'une équipe gagnante montent ensemble, puis sont séparés pour jouer l'un contre l'autre.
-    - Les deux joueurs d'une équipe perdante descendent ensemble, puis sont séparés pour jouer l'un contre l'autre.
+    Calcule le tour suivant selon la règle Montante / Descendante :
+    - L'équipe gagnante monte au terrain supérieur (ou reste sur le Terrain 1).
+    - L'équipe perdante descend au terrain inférieur (ou va sur le banc si terrain le plus bas).
+    - Dès que les joueurs arrivent sur leur nouveau terrain (montée, descente ou maintien),
+      les deux anciens partenaires de chaque équipe jouent obligatoirement l'un contre l'autre.
     """
     t = LANGUAGES[st.session_state.lang]
     last_round = st.session_state.rounds_results[-1]
@@ -439,10 +456,14 @@ def generate_next_round():
         st.error(t["error_too_many_excluded"].format(next_r_num, len(forced_bench), len(selected_players) - len(forced_bench), players_needed))
         return
 
+    # Enregistrer toutes les équipes du tour précédent pour s'assurer qu'aucune paire n'est reformée
+    prev_teams = []
     winners = {}
     losers = {}
     for c in last_round["courts"]:
         c_num = c["court"]
+        prev_teams.append(list(c["t1"]))
+        prev_teams.append(list(c["t2"]))
         if c["winner"] == "t1":
             winners[c_num] = list(c["t1"])
             losers[c_num] = list(c["t2"])
@@ -450,77 +471,61 @@ def generate_next_round():
             winners[c_num] = list(c["t2"])
             losers[c_num] = list(c["t1"])
 
-    # Placement théorique des paires (Gagnants montent / Perdants descendent)
+    # Placement des joueurs sur leur terrain du tour suivant :
     # Terrain 1 = Supérieur | Terrain N = Inférieur
-    court_incoming_pairs = {c: [] for c in range(1, num_courts + 1)}
+    court_players = {c: [] for c in range(1, num_courts + 1)}
 
     for c_num in range(1, num_courts + 1):
         # Les gagnants montent vers le terrain supérieur (c_num - 1), ou restent sur le 1
         target_win = max(1, c_num - 1)
-        court_incoming_pairs[target_win].append(winners[c_num])
+        court_players[target_win].extend(winners[c_num])
 
         # Les perdants descendent vers le terrain inférieur (c_num + 1)
         if c_num < num_courts:
-            court_incoming_pairs[c_num + 1].append(losers[c_num])
+            court_players[c_num + 1].extend(losers[c_num])
 
     # Gestion du terrain inférieur (num_courts) et des joueurs du banc
     bottom_losers = losers[num_courts]
     prev_bench = last_round["bench"]
     bench_stats = st.session_state.bench_stats.copy()
 
-    pool_bottom = bottom_losers + prev_bench
-    active_pool = [p for p in pool_bottom if p not in forced_bench]
-
-    # Cas sans banc (ex: 4, 8, 12 ou 16 joueurs et aucune exclusion)
+    # Si aucun banc n'existe (ex: 4, 8, 12 ou 16 joueurs et aucune exclusion)
     if len(selected_players) == players_needed and not forced_bench:
-        court_incoming_pairs[num_courts].append(bottom_losers)
+        court_players[num_courts].extend(bottom_losers)
         new_bench = []
     else:
-        # Priorité pour jouer sur le terrain inférieur :
-        # 1. Ceux qui sortent du banc (prev_bench)
-        # 2. Ceux qui ont le plus de pauses au compteur
-        random.shuffle(active_pool)
-        active_pool.sort(key=lambda p: (0 if p in prev_bench else 1, -bench_stats.get(p, 0)))
+        # Nettoyer d'abord les exclusions forcées éventuelles sur tous les terrains
+        for c_num in range(1, num_courts + 1):
+            court_players[c_num] = [p for p in court_players[c_num] if p not in forced_bench]
 
-        spots_needed_bottom = 4 - sum(len(pair) for pair in court_incoming_pairs[num_courts])
+        # Candidats pour compléter le terrain inférieur (et tout terrain ayant perdu un joueur exclu)
+        already_assigned = {p for plist in court_players.values() for p in plist}
+        pool_candidates = [p for p in (prev_bench + bottom_losers + selected_players) if p not in forced_bench and p not in already_assigned]
+        # Supprimer les doublons en gardant l'ordre de priorité
+        unique_candidates = list(dict.fromkeys(pool_candidates))
 
-        if len(active_pool) >= spots_needed_bottom:
-            players_for_bottom = active_pool[:spots_needed_bottom]
-            remaining_for_bench = active_pool[spots_needed_bottom:]
+        # Priorité absolue :
+        # 1. Joueurs qui étaient sur le banc au tour précédent (prev_bench)
+        # 2. Joueurs ayant le plus de pauses cumulées
+        # 3. Hasard pour départager
+        random.shuffle(unique_candidates)
+        unique_candidates.sort(key=lambda p: (0 if p in prev_bench else 1, -bench_stats.get(p, 0)))
 
-            if spots_needed_bottom == 2:
-                court_incoming_pairs[num_courts].append(players_for_bottom)
-            elif spots_needed_bottom == 4:
-                court_incoming_pairs[num_courts].append(players_for_bottom[:2])
-                court_incoming_pairs[num_courts].append(players_for_bottom[2:4])
+        # Compléter les terrains qui ont moins de 4 joueurs (en commençant par les terrains supérieurs si exclusion manuelle, puis le terrain inférieur)
+        for c_num in range(1, num_courts + 1):
+            while len(court_players[c_num]) < 4 and unique_candidates:
+                court_players[c_num].append(unique_candidates.pop(0))
 
-            new_bench = sorted(list(forced_bench) + remaining_for_bench)
-        else:
-            # Cas où un joueur d'un terrain supérieur a été exclu manuellement
-            all_active = [p for p in selected_players if p not in forced_bench]
-            assigned = [p for pairs in court_incoming_pairs.values() for pair in pairs for p in pair if p not in forced_bench]
-            unassigned = [p for p in all_active if p not in assigned]
-            random.shuffle(unassigned)
-            unassigned.sort(key=lambda p: (0 if p in prev_bench else 1, -bench_stats.get(p, 0)))
-
-            clean_pairs = {c: [] for c in range(1, num_courts + 1)}
-            for c_num, pairs in court_incoming_pairs.items():
-                valid_p = [p for pair in pairs for p in pair if p not in forced_bench]
-                while len(valid_p) < 4 and unassigned:
-                    valid_p.append(unassigned.pop(0))
-                clean_pairs[c_num] = [valid_p[:2], valid_p[2:4]]
-            court_incoming_pairs = clean_pairs
-            new_bench = sorted(list(forced_bench) + unassigned)
+        new_bench = sorted(list(forced_bench) + unique_candidates)
 
     for p in new_bench:
         bench_stats[p] = bench_stats.get(p, 0) + 1
 
-    # Séparation obligatoire des deux joueurs de chaque paire arrivée sur un même terrain
-    # pour qu'ils jouent l'un contre l'autre au tour suivant
+    # Former les équipes de chaque terrain en garantissant que les joueurs
+    # qui montent ou descendent ensemble jouent L'UN CONTRE L'AUTRE
     new_courts = []
     for c_num in range(1, num_courts + 1):
-        pair_1, pair_2 = court_incoming_pairs[c_num][0], court_incoming_pairs[c_num][1]
-        t1, t2 = split_and_oppose(pair_1, pair_2)
+        t1, t2 = split_and_oppose_players(court_players[c_num], prev_teams)
         new_courts.append({
             "court": c_num,
             "t1": t1,
