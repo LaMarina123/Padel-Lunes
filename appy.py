@@ -765,4 +765,3 @@ if st.session_state.rounds_results:
             st.rerun()
     else:
         st.success(t["max_rounds_reached"].format(max_rounds))
-
