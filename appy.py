@@ -404,40 +404,58 @@ def generate_round_1():
     }]
     st.session_state.bench_stats = bench_stats
 
-def split_and_oppose_players(players_on_court, prev_teams):
+def form_opposing_teams(players_on_court, prev_teams, prev_court_by_player, current_court):
     """
-    Garantit que les deux coéquipiers d'une équipe précédente (gagné ou perdu,
-    montés, descendus ou restés sur le terrain) sont séparés et jouent
-    l'un contre l'autre (dans des équipes opposées) au tour suivant.
+    Forme deux équipes (t1, t2) sur `current_court` en garantissant :
+    1. Si deux joueurs viennent d'un même autre terrain (ex: montent ensemble de T2 -> T1
+       ou descendent ensemble de T1 -> T2), ils jouent OBLIGATOIREMENT l'un contre l'autre.
+    2. Deux coéquipiers du tour précédent ne rejouent jamais ensemble.
     """
     p_list = list(players_on_court)
-    # Tenter un tirage aléatoire qui sépare absolument toutes les anciennes paires
-    for _ in range(50):
-        random.shuffle(p_list)
-        t1 = [p_list[0], p_list[1]]
-        t2 = [p_list[2], p_list[3]]
+    # Les 3 partitions possibles de 4 joueurs en 2 équipes de 2
+    partitions = [
+        ([p_list[0], p_list[1]], [p_list[2], p_list[3]]),
+        ([p_list[0], p_list[2]], [p_list[1], p_list[3]]),
+        ([p_list[0], p_list[3]], [p_list[1], p_list[2]])
+    ]
+    random.shuffle(partitions)
+
+    best_partition = partitions[0]
+    best_score = -999999
+
+    prev_team_sets = [set(pair) for pair in prev_teams if len(pair) == 2]
+
+    for t1, t2 in partitions:
+        score = 0
         set_t1 = set(t1)
         set_t2 = set(t2)
-        conflict = False
-        for old_pair in prev_teams:
-            if len(old_pair) == 2:
-                old_set = set(old_pair)
-                if old_set == set_t1 or old_set == set_t2:
-                    conflict = True
-                    break
-        if not conflict:
-            return t1, t2
 
-    # Fallback déterministe garanti sans conflit
-    return [p_list[0], p_list[2]], [p_list[1], p_list[3]]
+        # Règle 1 : Ne jamais reformer une ancienne équipe
+        if set_t1 in prev_team_sets or set_t2 in prev_team_sets:
+            score -= 1000
+
+        # Règle 2 : Si deux joueurs ont changé de terrain depuis le MÊME terrain précédent,
+        # ils doivent être dans des équipes opposées (pénalité forte s'ils sont ensemble)
+        for team in (t1, t2):
+            p_a, p_b = team[0], team[1]
+            c_a = prev_court_by_player.get(p_a)
+            c_b = prev_court_by_player.get(p_b)
+            if c_a is not None and c_a == c_b and c_a != current_court:
+                score -= 2000
+
+        if score > best_score:
+            best_score = score
+            best_partition = (t1, t2)
+
+    return best_partition[0], best_partition[1]
 
 def generate_next_round():
     """
     Calcule le tour suivant selon la règle Montante / Descendante :
     - L'équipe gagnante monte au terrain supérieur (ou reste sur le Terrain 1).
     - L'équipe perdante descend au terrain inférieur (ou va sur le banc si terrain le plus bas).
-    - Dès que les joueurs arrivent sur leur nouveau terrain (montée, descente ou maintien),
-      les deux anciens partenaires de chaque équipe jouent obligatoirement l'un contre l'autre.
+    - Quand des joueurs changent de terrain ensemble (montée ou descente),
+      ils jouent obligatoirement l'un contre l'autre au tour suivant.
     """
     t = LANGUAGES[st.session_state.lang]
     last_round = st.session_state.rounds_results[-1]
@@ -456,14 +474,17 @@ def generate_next_round():
         st.error(t["error_too_many_excluded"].format(next_r_num, len(forced_bench), len(selected_players) - len(forced_bench), players_needed))
         return
 
-    # Enregistrer toutes les équipes du tour précédent pour s'assurer qu'aucune paire n'est reformée
+    # Enregistrer l'historique du tour précédent (équipes et terrain d'origine de chaque joueur)
     prev_teams = []
+    prev_court_by_player = {}
     winners = {}
     losers = {}
     for c in last_round["courts"]:
         c_num = c["court"]
         prev_teams.append(list(c["t1"]))
         prev_teams.append(list(c["t2"]))
+        for p in c["t1"] + c["t2"]:
+            prev_court_by_player[p] = c_num
         if c["winner"] == "t1":
             winners[c_num] = list(c["t1"])
             losers[c_num] = list(c["t2"])
@@ -501,7 +522,6 @@ def generate_next_round():
         # Candidats pour compléter le terrain inférieur (et tout terrain ayant perdu un joueur exclu)
         already_assigned = {p for plist in court_players.values() for p in plist}
         pool_candidates = [p for p in (prev_bench + bottom_losers + selected_players) if p not in forced_bench and p not in already_assigned]
-        # Supprimer les doublons en gardant l'ordre de priorité
         unique_candidates = list(dict.fromkeys(pool_candidates))
 
         # Priorité absolue :
@@ -511,7 +531,7 @@ def generate_next_round():
         random.shuffle(unique_candidates)
         unique_candidates.sort(key=lambda p: (0 if p in prev_bench else 1, -bench_stats.get(p, 0)))
 
-        # Compléter les terrains qui ont moins de 4 joueurs (en commençant par les terrains supérieurs si exclusion manuelle, puis le terrain inférieur)
+        # Compléter les terrains qui ont moins de 4 joueurs
         for c_num in range(1, num_courts + 1):
             while len(court_players[c_num]) < 4 and unique_candidates:
                 court_players[c_num].append(unique_candidates.pop(0))
@@ -521,11 +541,11 @@ def generate_next_round():
     for p in new_bench:
         bench_stats[p] = bench_stats.get(p, 0) + 1
 
-    # Former les équipes de chaque terrain en garantissant que les joueurs
-    # qui montent ou descendent ensemble jouent L'UN CONTRE L'AUTRE
+    # Former les équipes de chaque terrain : quand les joueurs changent de terrain,
+    # ils jouent obligatoirement l'un contre l'autre au tour suivant
     new_courts = []
     for c_num in range(1, num_courts + 1):
-        t1, t2 = split_and_oppose_players(court_players[c_num], prev_teams)
+        t1, t2 = form_opposing_teams(court_players[c_num], prev_teams, prev_court_by_player, c_num)
         new_courts.append({
             "court": c_num,
             "t1": t1,
