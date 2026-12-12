@@ -145,7 +145,7 @@ LANGUAGES = {
         "guide_expander": "📖 User Guide (Français / English / Español)",
         "guide_download_btn": "📥 Download User Guide (PDF - English)",
         "guide_pdf_filename": "User_Guide_Padel_Lunes_EN.pdf",
-        "guide_md": """
+        "guide_md": """,
 ### 1. Start a Session (Settings)
 * **Language & Time:** Choose the language (Français, English, Español), session date, and start time.
 * **Courts & Duration:** Select the number of courts (**1 to 4**), total rental time (1h30 or 2h00), and match duration (20 or 30 min).
