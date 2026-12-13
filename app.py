@@ -770,11 +770,25 @@ with col_players:
                 ]
                 st.dataframe(players_table, use_container_width=True, hide_index=True)
 
-            if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
+                  if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
                 st.session_state.admin_unlocked = False
                 st.rerun()
 
-      st.markdown("---")
+    st.markdown("---")
+    current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
+
+    selected_players = st.multiselect(
+        t["select_today"].format(len(current_selected)),
+        options=sorted(st.session_state.players),
+        default=current_selected,
+        placeholder=t["select_placeholder"],
+        key="ms_players_today"
+    )       
+    if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
+                st.session_state.admin_unlocked = False
+                st.rerun()
+
+    st.markdown("---")
     current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
 
     selected_players = st.multiselect(
