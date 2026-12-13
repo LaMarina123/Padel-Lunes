@@ -784,9 +784,6 @@ with col_players:
         placeholder=t["select_placeholder"],
         key="ms_players_today"
     )       
-    if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
-                st.session_state.admin_unlocked = False
-                st.rerun()
 
     st.markdown("---")
     current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
