@@ -777,11 +777,10 @@ with col_players:
     st.markdown("---")
     current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
 
-    selected_players = st.multiselect(
+  selected_players = st.multiselect(
         t["select_today"].format(len(current_selected)),
         options=sorted(st.session_state.players),
         default=current_selected,
-        format_func=format_player_mf,
         placeholder=t["select_placeholder"],
         key="ms_players_today"
     )
@@ -799,7 +798,6 @@ with col_players:
                     t["exclude_round_label"].format(r, r_time_str),
                     options=sorted(selected_players),
                     default=prev_excl,
-                    format_func=format_player_mf,
                     placeholder=t["exclude_placeholder"],
                     key=f"excl_round_{r}"
                 )
