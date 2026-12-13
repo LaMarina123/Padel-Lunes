@@ -785,17 +785,6 @@ with col_players:
         key="ms_players_today"
     )       
 
-    st.markdown("---")
-    current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
-
-    selected_players = st.multiselect(
-        t["select_today"].format(len(current_selected)),
-        options=sorted(st.session_state.players),
-        default=current_selected,
-        placeholder=t["select_placeholder"],
-        key="ms_players_today"
-    )
-
     excluded_by_round = {}
     if selected_players:
         total_rounds_preview = total_time // match_time
