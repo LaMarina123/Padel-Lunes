@@ -743,7 +743,7 @@ with col_players:
                         save_players(st.session_state.players_gender)
                         st.rerun()
 
-            # 4. Bouton pour afficher ou masquer le tableau de la liste des joueurs
+              # 4. Bouton pour afficher ou masquer le tableau de la liste des joueurs
             if "show_admin_players_list" not in st.session_state:
                 st.session_state.show_admin_players_list = False
 
@@ -770,7 +770,7 @@ with col_players:
                 ]
                 st.dataframe(players_table, use_container_width=True, hide_index=True)
 
-                  if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
+            if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
                 st.session_state.admin_unlocked = False
                 st.rerun()
 
