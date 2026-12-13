@@ -743,6 +743,33 @@ with col_players:
                         save_players(st.session_state.players_gender)
                         st.rerun()
 
+            # 4. Bouton pour afficher ou masquer le tableau de la liste des joueurs
+            if "show_admin_players_list" not in st.session_state:
+                st.session_state.show_admin_players_list = False
+
+            toggle_labels = {
+                "Français": "👁️ Masquer la liste des joueurs" if st.session_state.show_admin_players_list else "📋 Voir la liste complète des joueurs (M / F)",
+                "English": "👁️ Hide players list" if st.session_state.show_admin_players_list else "📋 View full players list (M / F)",
+                "Español": "👁️ Ocultar lista de jugadores" if st.session_state.show_admin_players_list else "📋 Ver lista completa de jugadores (M / F)"
+            }
+
+            if st.button(toggle_labels[st.session_state.lang], use_container_width=True, key="btn_toggle_players_table"):
+                st.session_state.show_admin_players_list = not st.session_state.show_admin_players_list
+                st.rerun()
+
+            if st.session_state.show_admin_players_list:
+                all_names = sorted(st.session_state.players_gender.keys())
+                nb_m = sum(1 for n in all_names if st.session_state.players_gender.get(n, "M") == "M")
+                nb_f = sum(1 for n in all_names if st.session_state.players_gender.get(n, "M") == "F")
+
+                st.caption(f"Total : **{len(all_names)}** — **M** : {nb_m} | **F** : {nb_f}")
+
+                players_table = [
+                    {"N°": idx, "Joueur": name, "M / F": st.session_state.players_gender.get(name, "M")}
+                    for idx, name in enumerate(all_names, start=1)
+                ]
+                st.dataframe(players_table, use_container_width=True, hide_index=True)
+
             if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
                 st.session_state.admin_unlocked = False
                 st.rerun()
