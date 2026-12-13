@@ -654,11 +654,12 @@ with col_config:
     t = LANGUAGES[st.session_state.lang]
     st.markdown("<br>", unsafe_allow_html=True)
 
-    col_d1, col_d2 = st.columns(2)
+col_d1, col_d2 = st.columns(2)
     with col_d1:
         session_date = st.date_input(t["session_date"], value=st.session_state.get("di_session_date", datetime.today().date()), format="DD/MM/YYYY", key="di_session_date")
-  with col_d2:
+    with col_d2:
         start_time = st.time_input(t["start_time"], value=st.session_state.get("ti_start_time", datetime.strptime("09:00", "%H:%M").time()), step=600, key="ti_start_time")
+
 
     court_count = st.selectbox(t["courts_available"], [1, 2, 3, 4], index=1, key="sb_court_count")
     total_time_str = st.selectbox(t["rental_time"], ["1h30 (90 min)", "2h00 (120 min)"], index=0, key="sb_total_time")
