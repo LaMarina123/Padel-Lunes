@@ -1020,7 +1020,10 @@ def generate_round_1():
         "bench": bench_r1
     }]
     st.session_state.bench_stats = bench_stats
-    persist_current_session()def generate_round_1():
+    persist_current_session()
+
+def generate_round_1():
+    
     """Tirage au sort aléatoire pour le Tour 1 sans jamais mettre deux femmes (F) dans la même équipe."""
     t = LANGUAGES[st.session_state.lang]
     players_needed = court_count * 4
