@@ -657,7 +657,7 @@ with col_config:
     col_d1, col_d2 = st.columns(2)
     with col_d1:
         session_date = st.date_input(t["session_date"], value=st.session_state.get("di_session_date", datetime.today().date()), format="DD/MM/YYYY", key="di_session_date")
-    with col_d2:
+  with col_d2:
         start_time = st.time_input(t["start_time"], value=st.session_state.get("ti_start_time", datetime.strptime("09:00", "%H:%M").time()), step=600, key="ti_start_time")
 
     court_count = st.selectbox(t["courts_available"], [1, 2, 3, 4], index=1, key="sb_court_count")
@@ -694,27 +694,58 @@ with col_players:
                     else:
                         st.error(t["admin_error"])
         else:
-            col_add_input, col_add_btn = st.columns([3, 1])
+            # 1. Ajouter un joueur avec le choix M / F
+            col_add_input, col_add_mf, col_add_btn = st.columns([2.5, 1.1, 1.2])
             with col_add_input:
                 new_player = st.text_input(t["add_placeholder"], key="add_player_input", label_visibility="collapsed", placeholder=t["add_placeholder"])
+            with col_add_mf:
+                selected_mf = st.selectbox("M/F", ["M", "F"], label_visibility="collapsed", key="sb_add_mf")
             with col_add_btn:
-               if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
+                if st.button(t["add_btn"], use_container_width=True, key="btn_add_player"):
+                    cleaned_name = new_player.strip()
+                    if cleaned_name and cleaned_name not in st.session_state.players_gender:
+                        st.session_state.players_gender[cleaned_name] = selected_mf
+                        save_players(st.session_state.players_gender)
+                        st.rerun()
+
+            # 2. Changer M <-> F pour un joueur déjà inscrit
+            col_edit_sel, col_edit_btn = st.columns([3.6, 1.2])
+            with col_edit_sel:
+                player_to_edit = st.selectbox(
+                    "M/F",
+                    [""] + sorted(st.session_state.players),
+                    format_func=lambda x: "-- Changer M / F --" if x == "" else format_player_mf(x),
+                    label_visibility="collapsed",
+                    key="sb_edit_hf"
+                )
+            with col_edit_btn:
+                if st.button("🔄 M/F", use_container_width=True, key="btn_edit_hf"):
+                    if player_to_edit in st.session_state.players_gender:
+                        curr = st.session_state.players_gender[player_to_edit]
+                        st.session_state.players_gender[player_to_edit] = "F" if curr == "M" else "M"
+                        save_players(st.session_state.players_gender)
+                        st.rerun()
+
+            # 3. Supprimer un joueur
+            col_del_select, col_del_btn = st.columns([3.6, 1.2])
+            with col_del_select:
+                player_to_delete = st.selectbox(
+                    t["del_placeholder"],
+                    [t["del_placeholder"]] + sorted(st.session_state.players),
+                    format_func=lambda x: x if x == t["del_placeholder"] else format_player_mf(x),
+                    label_visibility="collapsed",
+                    key="sb_del_player"
+                )
+            with col_del_btn:
+                if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
                     if player_to_delete and player_to_delete != t["del_placeholder"]:
                         st.session_state.players_gender.pop(player_to_delete, None)
                         save_players(st.session_state.players_gender)
                         st.rerun()
 
-            col_del_select, col_del_btn = st.columns([3, 1])
-            with col_del_select:
-                player_to_delete = st.selectbox(t["del_placeholder"], [t["del_placeholder"]] + sorted(st.session_state.players), label_visibility="collapsed", key="sb_del_player")
-            with col_del_btn:
-                if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
-                    if player_to_delete and player_to_delete != t["del_placeholder"]:
-                        st.session_state.players.remove(player_to_delete)
-                        save_players(st.session_state.players)
-                        st.rerun()
-
-            
+            if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
+                st.session_state.admin_unlocked = False
+                st.rerun()
 
     st.markdown("---")
     current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
@@ -723,6 +754,7 @@ with col_players:
         t["select_today"].format(len(current_selected)),
         options=sorted(st.session_state.players),
         default=current_selected,
+        format_func=format_player_mf,
         placeholder=t["select_placeholder"],
         key="ms_players_today"
     )
@@ -740,6 +772,7 @@ with col_players:
                     t["exclude_round_label"].format(r, r_time_str),
                     options=sorted(selected_players),
                     default=prev_excl,
+                    format_func=format_player_mf,
                     placeholder=t["exclude_placeholder"],
                     key=f"excl_round_{r}"
                 )
