@@ -457,33 +457,61 @@ if "pending_session_load" not in st.session_state:
 if "pending_future_load" not in st.session_state:
     st.session_state.pending_future_load = None
 
-# --- GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS ---
+# --- GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS (M / F) ---
 DB_FILE = "players_padel_lunes.txt"
+
+DEFAULT_FEMALE_NAMES = {
+    "Marie-Noelle", "Joanna", "Fausta", "Elaine", "Carol",
+    "Nathalie", "Jane", "TriinP", "Eline"
+}
+
+def infer_gender(name):
+    return "F" if name.strip() in DEFAULT_FEMALE_NAMES else "M"
 
 def load_players():
     if os.path.exists(DB_FILE):
+        players_dict = {}
         with open(DB_FILE, "r", encoding="utf-8") as f:
-            players = [line.strip() for line in f.readlines() if line.strip()]
-            if players:
-                return players
+            for line in f:
+                clean = line.strip()
+                if not clean:
+                    continue
+                if "|" in clean:
+                    name_part, gender_part = clean.rsplit("|", 1)
+                    name = name_part.strip()
+                    g = gender_part.strip().upper()
+                    players_dict[name] = "F" if g == "F" else "M"
+                else:
+                    players_dict[clean] = infer_gender(clean)
+        if players_dict:
+            save_players(players_dict)
+            return players_dict
 
-    default_players = [
+    default_names = [
         "Gerald", "Marie-Noelle", "Rachide", "Massimo", "Claude",
         "Geoff", "Joanna", "Bernard", "Chris", "Fausta",
         "Elaine", "Carol", "Dave", "Peter", "Nathalie",
         "Jane", "Peter Teylor", "Sam", "TriinP", "Mario",
         "René", "Brian", "Eline", "Bo", "Richard"
     ]
-    save_players(default_players)
-    return default_players
+    players_dict = {name: infer_gender(name) for name in default_names}
+    save_players(players_dict)
+    return players_dict
 
-def save_players(players_list):
+def save_players(players_dict):
     with open(DB_FILE, "w", encoding="utf-8") as f:
-        for player in sorted(players_list):
-            f.write(f"{player}\n")
+        for player in sorted(players_dict.keys()):
+            gender = "F" if players_dict[player] == "F" else "M"
+            f.write(f"{player} | {gender}\n")
 
-if "players" not in st.session_state:
-    st.session_state.players = load_players()
+if "players_gender" not in st.session_state or not isinstance(st.session_state.players_gender, dict):
+    st.session_state.players_gender = load_players()
+
+st.session_state.players = sorted(st.session_state.players_gender.keys())
+
+def format_player_mf(name):
+    g = st.session_state.players_gender.get(name, "M")
+    return f"{name} ({g})"
 
 if "rounds_results" not in st.session_state:
     st.session_state.rounds_results = []
