@@ -774,10 +774,10 @@ with col_players:
                 st.session_state.admin_unlocked = False
                 st.rerun()
 
-    st.markdown("---")
+      st.markdown("---")
     current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
 
-  selected_players = st.multiselect(
+    selected_players = st.multiselect(
         t["select_today"].format(len(current_selected)),
         options=sorted(st.session_state.players),
         default=current_selected,
