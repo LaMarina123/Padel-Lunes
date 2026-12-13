@@ -666,25 +666,50 @@ with col_players:
                     else:
                         st.error(t["admin_error"])
         else:
-            col_add_input, col_add_btn = st.columns([3, 1])
+            col_add_input, col_add_hf, col_add_btn = st.columns([2.5, 1.1, 1.2])
             with col_add_input:
                 new_player = st.text_input(t["add_placeholder"], key="add_player_input", label_visibility="collapsed", placeholder=t["add_placeholder"])
+            with col_add_hf:
+                selected_hf = st.selectbox("H/F", ["H", "F"], label_visibility="collapsed", key="sb_add_hf")
             with col_add_btn:
                 if st.button(t["add_btn"], use_container_width=True, key="btn_add_player"):
                     cleaned_name = new_player.strip()
-                    if cleaned_name and cleaned_name not in st.session_state.players:
-                        st.session_state.players.append(cleaned_name)
-                        save_players(st.session_state.players)
+                    if cleaned_name and cleaned_name not in st.session_state.players_gender:
+                        st.session_state.players_gender[cleaned_name] = selected_hf
+                        save_players(st.session_state.players_gender)
                         st.rerun()
 
-            col_del_select, col_del_btn = st.columns([3, 1])
+            col_edit_sel, col_edit_btn = st.columns([3.6, 1.2])
+            with col_edit_sel:
+                player_to_edit = st.selectbox(
+                    "H/F",
+                    [""] + sorted(st.session_state.players),
+                    format_func=lambda x: "-- Changer H / F --" if x == "" else format_player_hf(x),
+                    label_visibility="collapsed",
+                    key="sb_edit_hf"
+                )
+            with col_edit_btn:
+                if st.button("🔄 H/F", use_container_width=True, key="btn_edit_hf"):
+                    if player_to_edit in st.session_state.players_gender:
+                        curr = st.session_state.players_gender[player_to_edit]
+                        st.session_state.players_gender[player_to_edit] = "F" if curr == "H" else "H"
+                        save_players(st.session_state.players_gender)
+                        st.rerun()
+
+            col_del_select, col_del_btn = st.columns([3.6, 1.2])
             with col_del_select:
-                player_to_delete = st.selectbox(t["del_placeholder"], [t["del_placeholder"]] + sorted(st.session_state.players), label_visibility="collapsed", key="sb_del_player")
+                player_to_delete = st.selectbox(
+                    t["del_placeholder"],
+                    [t["del_placeholder"]] + sorted(st.session_state.players),
+                    format_func=lambda x: x if x == t["del_placeholder"] else format_player_hf(x),
+                    label_visibility="collapsed",
+                    key="sb_del_player"
+                )
             with col_del_btn:
                 if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
                     if player_to_delete and player_to_delete != t["del_placeholder"]:
-                        st.session_state.players.remove(player_to_delete)
-                        save_players(st.session_state.players)
+                        st.session_state.players_gender.pop(player_to_delete, None)
+                        save_players(st.session_state.players_gender)
                         st.rerun()
 
             if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
@@ -698,6 +723,7 @@ with col_players:
         t["select_today"].format(len(current_selected)),
         options=sorted(st.session_state.players),
         default=current_selected,
+        format_func=format_player_hf,
         placeholder=t["select_placeholder"],
         key="ms_players_today"
     )
