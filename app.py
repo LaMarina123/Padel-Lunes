@@ -956,7 +956,7 @@ with st.expander(t["memory_expander"], expanded=True):
                         st.rerun()
 
 def generate_round_1():
-    """Tirage au sort aléatoire uniquement pour le Tour 1."""
+    """Tirage au sort aléatoire pour le Tour 1 sans jamais mettre deux femmes (F) dans la même équipe."""
     t = LANGUAGES[st.session_state.lang]
     players_needed = court_count * 4
     if len(selected_players) < players_needed:
@@ -974,13 +974,99 @@ def generate_round_1():
     extra_bench = active_candidates[players_needed:]
     bench_r1 = sorted(list(forced_bench) + extra_bench)
 
+    # Séparation des joueuses (F) et joueurs (M) retenus sur les terrains
+    women_r1 = [p for p in playing_r1 if st.session_state.players_gender.get(p, "M") == "F"]
+    men_r1 = [p for p in playing_r1 if st.session_state.players_gender.get(p, "M") != "F"]
+
+    # Formation des équipes (2 équipes par terrain) en évitant F + F
+    teams = []
+    num_teams = court_count * 2
+
+    for _ in range(num_teams):
+        if women_r1 and men_r1:
+            teams.append([women_r1.pop(0), men_r1.pop(0)])
+        elif len(men_r1) >= 2:
+            teams.append([men_r1.pop(0), men_r1.pop(0)])
+        elif women_r1:
+            # Cas exceptionnel uniquement s'il y a plus de femmes que d'équipes disponibles
+            p1 = women_r1.pop(0)
+            p2 = men_r1.pop(0) if men_r1 else women_r1.pop(0)
+            teams.append([p1, p2])
+
+    random.shuffle(teams)
+
     courts_r1 = []
     for c in range(court_count):
-        idx = c * 4
+        idx = c * 2
         courts_r1.append({
             "court": c + 1,
-            "t1": [playing_r1[idx], playing_r1[idx+1]],
-            "t2": [playing_r1[idx+2], playing_r1[idx+3]],
+            "t1": teams[idx],
+            "t2": teams[idx + 1],
+            "winner": None
+        })
+
+    bench_stats = {p: 0 for p in selected_players}
+    for p in bench_r1:
+        bench_stats[p] += 1
+
+    round_time_str = datetime.combine(session_date, start_time).strftime("%H:%M")
+
+    st.session_state.current_session_id = f"{session_date.isoformat()}_{start_time.strftime('%H%M')}"
+    st.session_state.rounds_results = [{
+        "round_num": 1,
+        "time_str": round_time_str,
+        "duration_str": f"{match_time} min",
+        "courts": courts_r1,
+        "bench": bench_r1
+    }]
+    st.session_state.bench_stats = bench_stats
+    persist_current_session()def generate_round_1():
+    """Tirage au sort aléatoire pour le Tour 1 sans jamais mettre deux femmes (F) dans la même équipe."""
+    t = LANGUAGES[st.session_state.lang]
+    players_needed = court_count * 4
+    if len(selected_players) < players_needed:
+        st.error(t["error_min_players"].format(players_needed, court_count, len(selected_players)))
+        return
+
+    forced_bench = set(excluded_by_round.get(1, []))
+    active_candidates = [p for p in selected_players if p not in forced_bench]
+    if len(active_candidates) < players_needed:
+        st.error(t["error_too_many_excluded"].format(1, len(forced_bench), len(active_candidates), players_needed))
+        return
+
+    random.shuffle(active_candidates)
+    playing_r1 = active_candidates[:players_needed]
+    extra_bench = active_candidates[players_needed:]
+    bench_r1 = sorted(list(forced_bench) + extra_bench)
+
+    # Séparation des joueuses (F) et joueurs (M) retenus sur les terrains
+    women_r1 = [p for p in playing_r1 if st.session_state.players_gender.get(p, "M") == "F"]
+    men_r1 = [p for p in playing_r1 if st.session_state.players_gender.get(p, "M") != "F"]
+
+    # Formation des équipes (2 équipes par terrain) en évitant F + F
+    teams = []
+    num_teams = court_count * 2
+
+    for _ in range(num_teams):
+        if women_r1 and men_r1:
+            teams.append([women_r1.pop(0), men_r1.pop(0)])
+        elif len(men_r1) >= 2:
+            teams.append([men_r1.pop(0), men_r1.pop(0)])
+        elif women_r1:
+            # Cas exceptionnel uniquement s'il y a plus de femmes que d'équipes disponibles
+            p1 = women_r1.pop(0)
+            p2 = men_r1.pop(0) if men_r1 else women_r1.pop(0)
+            teams.append([p1, p2])
+
+    random.shuffle(teams)
+
+    courts_r1 = []
+    for c in range(court_count):
+        idx = c * 2
+        courts_r1.append({
+            "court": c + 1,
+            "t1": teams[idx],
+            "t2": teams[idx + 1],
             "winner": None
         })
 
