@@ -698,11 +698,10 @@ with col_players:
             with col_add_input:
                 new_player = st.text_input(t["add_placeholder"], key="add_player_input", label_visibility="collapsed", placeholder=t["add_placeholder"])
             with col_add_btn:
-                if st.button(t["add_btn"], use_container_width=True, key="btn_add_player"):
-                    cleaned_name = new_player.strip()
-                    if cleaned_name and cleaned_name not in st.session_state.players:
-                        st.session_state.players.append(cleaned_name)
-                        save_players(st.session_state.players)
+               if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
+                    if player_to_delete and player_to_delete != t["del_placeholder"]:
+                        st.session_state.players_gender.pop(player_to_delete, None)
+                        save_players(st.session_state.players_gender)
                         st.rerun()
 
             col_del_select, col_del_btn = st.columns([3, 1])
