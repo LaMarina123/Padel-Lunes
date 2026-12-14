@@ -410,9 +410,9 @@ def build_guide_pdf_bytes(lang_key):
     raw = pdf.output(dest="S")
     return raw.encode("latin-1") if isinstance(raw, str) else bytes(raw)
 
-"""
---- GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE ---
-"""
+#"""
+#--- GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE ---
+#"""
 MEMORY_FILE = "sessions_history_padel_lunes.json"
 
 def load_memory():
