@@ -51,7 +51,7 @@ LANGUAGES = {
 * **Toutes les sessions :** Rechargez ou supprimez n'importe quelle session enregistrée.
 
 ### 4. Liste des joueurs
-* Ouvrez **« 🔒 Gestion de la Liste Padel Lunes »**, entrez le code `admin`, indiquez le nom et **F** ou **M**, puis ajoutez ou retirez un joueur.
+* Ouvrez **« 🔒 Gestion de la Liste Padel Lunes »**, entrez le code `admin`, indiquez le nom et **F** ou **M**, puis ajoutez, visualisez ou retirez un joueur.
 """,
         "guide_pdf_sections": [
             ("1. Preparer la session", [
@@ -69,7 +69,7 @@ LANGUAGES = {
                 "- Toutes les sessions : Rechargez ou supprimez une session precedente."
             ]),
             ("4. Liste des joueurs", [
-                "- Ouvrez 'Gestion de la Liste Padel Lunes', saisissez le code admin, choisissez F ou M, puis ajoutez ou supprimez un joueur."
+                "- Ouvrez 'Gestion de la Liste Padel Lunes', saisissez le code admin, choisissez F ou M, puis ajoutez ou visualisez la liste."
             ])
         ],
         "config_title": "### ⚙️ Paramètres de Session",
@@ -89,8 +89,13 @@ LANGUAGES = {
         "add_placeholder": "Nom du joueur...",
         "gender_label": "Genre (F / M)",
         "add_btn": "➕ Ajouter",
+        "add_success": "✅ {} ({}) ajouté à la liste.",
         "del_placeholder": "-- Sélectionner un joueur à retirer --",
         "del_btn": "🗑️ Supprimer",
+        "view_list_show_btn": "📋 Visualiser la liste complète ({})",
+        "view_list_hide_btn": "🔼 Masquer la liste complète",
+        "view_list_women": "👩 Joueuses (F) — {}",
+        "view_list_men": "👨 Joueurs (M) — {}",
         "select_today": "🎯 Sélectionnez les joueurs présents aujourd'hui ({}) :",
         "select_placeholder": "Choisissez les joueurs...",
         "exclude_expander": "🚫 Exclure un ou plusieurs joueurs d'un tour précis (Optionnel)",
@@ -163,7 +168,7 @@ LANGUAGES = {
 * **All sessions:** Reload or delete any saved session.
 
 ### 4. Player List
-* Open **« 🔒 Padel Lunes Player List Management »**, enter code `admin`, pick **F** or **M**, and add or remove players.
+* Open **« 🔒 Padel Lunes Player List Management »**, enter code `admin`, pick **F** or **M**, and add, view, or remove players.
 """,
         "guide_pdf_sections": [
             ("1. Set Up a Session", [
@@ -181,7 +186,7 @@ LANGUAGES = {
                 "- All sessions : Reload or delete any saved session."
             ]),
             ("4. Player List", [
-                "- Open 'Padel Lunes Player List Management', enter code admin, choose F or M, and add or remove players."
+                "- Open 'Padel Lunes Player List Management', enter code admin, choose F or M, and add or view the full list."
             ])
         ],
         "config_title": "### ⚙️ Session Settings",
@@ -201,8 +206,13 @@ LANGUAGES = {
         "add_placeholder": "Player name...",
         "gender_label": "Gender (F / M)",
         "add_btn": "➕ Add",
+        "add_success": "✅ {} ({}) added to the list.",
         "del_placeholder": "-- Select a player to remove --",
         "del_btn": "🗑️ Delete",
+        "view_list_show_btn": "📋 View full player list ({})",
+        "view_list_hide_btn": "🔼 Hide full player list",
+        "view_list_women": "👩 Women (F) — {}",
+        "view_list_men": "👨 Men (M) — {}",
         "select_today": "🎯 Select players present today ({}):",
         "select_placeholder": "Choose players...",
         "exclude_expander": "🚫 Exclude one or more players from a specific round (Optional)",
@@ -275,7 +285,7 @@ LANGUAGES = {
 * **Todas las sesiones:** Carga o elimina cualquier sesión guardada.
 
 ### 4. Lista de jugadores
-* Abre **« 🔒 Gestión de la Lista Padel Lunes »**, introduce el código `admin`, elige **F** o **M**, y añade o elimina jugadores.
+* Abre **« 🔒 Gestión de la Lista Padel Lunes »**, introduce el código `admin`, elige **F** o **M**, y añade, visualiza o elimina jugadores.
 """,
         "guide_pdf_sections": [
             ("1. Preparar la sesion", [
@@ -293,7 +303,7 @@ LANGUAGES = {
                 "- Todas las sesiones : Carga o elimina cualquier sesion guardada."
             ]),
             ("4. Lista de jugadores", [
-                "- Abre 'Gestion de la Lista Padel Lunes', introduce el codigo admin, elige F o M, y anade o elimina jugadores."
+                "- Abre 'Gestion de la Lista Padel Lunes', introduce el codigo admin, elige F o M, y anade o visualiza la lista."
             ])
         ],
         "config_title": "### ⚙️ Configuración de la Sesión",
@@ -313,8 +323,13 @@ LANGUAGES = {
         "add_placeholder": "Nombre del jugador...",
         "gender_label": "Género (F / M)",
         "add_btn": "➕ Añadir",
+        "add_success": "✅ {} ({}) añadido a la lista.",
         "del_placeholder": "-- Seleccionar un jugador para eliminar --",
         "del_btn": "🗑️ Eliminar",
+        "view_list_show_btn": "📋 Ver lista completa ({})",
+        "view_list_hide_btn": "🔼 Ocultar lista completa",
+        "view_list_women": "👩 Mujeres (F) — {}",
+        "view_list_men": "👨 Hombres (M) — {}",
         "select_today": "🎯 Selecciona los jugadores presentes hoy ({}):",
         "select_placeholder": "Elige los jugadores...",
         "exclude_expander": "🚫 Excluir a uno o más jugadores de una ronda específica (Opcional)",
@@ -363,6 +378,7 @@ LANGUAGES = {
         "no_future_session": "No hay fecha futura guardada todavía."
     }
 }
+
 
 #"""
 #====================================================================
@@ -453,6 +469,15 @@ if "lang" not in st.session_state:
 if "admin_unlocked" not in st.session_state:
     st.session_state.admin_unlocked = False
 
+if "show_admin_player_list" not in st.session_state:
+    st.session_state.show_admin_player_list = False
+
+if "clear_add_player_input" not in st.session_state:
+    st.session_state.clear_add_player_input = False
+
+if "admin_add_feedback" not in st.session_state:
+    st.session_state.admin_add_feedback = None
+
 if "memory" not in st.session_state:
     st.session_state.memory = load_memory()
 
@@ -528,9 +553,13 @@ if "rounds_results" not in st.session_state:
 if "bench_stats" not in st.session_state:
     st.session_state.bench_stats = {}
 
-#"""
-#--- APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS ---
-#"""
+"""
+--- APPLICATION DES CHARGEMENTS ET NETTOYAGES EN ATTENTE AVANT LES WIDGETS ---
+"""
+if st.session_state.clear_add_player_input:
+    st.session_state["add_player_input"] = ""
+    st.session_state.clear_add_player_input = False
+
 if st.session_state.pending_future_load is not None:
     fut = st.session_state.pending_future_load
     st.session_state["di_session_date"] = fut["date_val"]
@@ -601,9 +630,9 @@ with col_top_btn:
         key=f"top_guide_dl_{active_lang}"
     )
 
-#"""
-#--- RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) ---
-#"""
+"""
+--- RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) ---
+"""
 t_guide = LANGUAGES[active_lang]
 other_langs = [lk for lk in ["Français", "English", "Español"] if lk != active_lang]
 
@@ -707,6 +736,11 @@ with col_players:
                     else:
                         st.error(t["admin_error"])
         else:
+            if st.session_state.admin_add_feedback:
+                fb_name, fb_gender = st.session_state.admin_add_feedback
+                st.success(t["add_success"].format(fb_name, fb_gender))
+                st.session_state.admin_add_feedback = None
+
             col_add_input, col_add_gender, col_add_btn = st.columns([2.4, 1.1, 1.2])
             with col_add_input:
                 new_player = st.text_input(
@@ -730,6 +764,8 @@ with col_players:
                         st.session_state.players_gender[cleaned_name] = new_player_gender
                         st.session_state.players = sorted(list(st.session_state.players_gender.keys()))
                         save_players_data(st.session_state.players_gender)
+                        st.session_state.clear_add_player_input = True
+                        st.session_state.admin_add_feedback = (cleaned_name, new_player_gender)
                         st.rerun()
 
             col_del_select, col_del_btn = st.columns([3.5, 1.2])
@@ -754,8 +790,29 @@ with col_players:
                             save_players_data(st.session_state.players_gender)
                             st.rerun()
 
+            view_btn_label = (
+                t["view_list_hide_btn"]
+                if st.session_state.show_admin_player_list
+                else t["view_list_show_btn"].format(len(st.session_state.players))
+            )
+            if st.button(view_btn_label, use_container_width=True, key="btn_toggle_admin_list"):
+                st.session_state.show_admin_player_list = not st.session_state.show_admin_player_list
+                st.rerun()
+
+            if st.session_state.show_admin_player_list:
+                women_sorted = sorted([p for p, g in st.session_state.players_gender.items() if g == "F"])
+                men_sorted = sorted([p for p, g in st.session_state.players_gender.items() if g != "F"])
+                col_lw, col_lm = st.columns(2)
+                with col_lw:
+                    st.markdown(f"**{t['view_list_women'].format(len(women_sorted))}**")
+                    st.markdown("\n".join([f"- {w} (F)" for w in women_sorted]) if women_sorted else "-")
+                with col_lm:
+                    st.markdown(f"**{t['view_list_men'].format(len(men_sorted))}**")
+                    st.markdown("\n".join([f"- {m} (M)" for m in men_sorted]) if men_sorted else "-")
+
             if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
                 st.session_state.admin_unlocked = False
+                st.session_state.show_admin_player_list = False
                 st.rerun()
 
     st.markdown("---")
@@ -813,9 +870,9 @@ def persist_current_session():
     }
     upsert_session_in_memory(session_obj)
 
-#"""
-#--- MÉMOIRE : TOUTES LES SESSIONS & FUTURE DATE ---
-#"""
+"""
+--- MÉMOIRE : TOUTES LES SESSIONS & FUTURE DATE ---
+"""
 t = LANGUAGES[st.session_state.lang]
 with st.expander(t["memory_expander"], expanded=True):
     col_m1, col_m2 = st.columns([1.15, 1.35])
