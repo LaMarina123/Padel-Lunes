@@ -924,6 +924,7 @@ with st.expander(t["memory_expander"], expanded=True):
                         save_memory(st.session_state.memory)
                         st.rerun()
 
+
 #"""
 #====================================================================
 #PARTIE 3 : LOGIQUE DES TOURS, EXPORT PDF & AFFICHAGE DES TERRAINS
@@ -1019,9 +1020,9 @@ def generate_round_1():
 def split_players_into_opposing_teams(players_on_court, prev_teams, prev_court_by_player, current_court):
     """
     Pour 4 joueurs présents sur current_court :
-    - Sépare obligatoirement les coéquipiers du tour précédent (aucune équipe du tour précédent n'est reformée).
-    - Évite en priorité de mettre deux femmes (F) dans la même équipe si possible.
-    - Sépare en priorité deux joueurs qui viennent du même terrain précédent.
+    - Évite en priorité absolue de mettre deux femmes (F) dans la même équipe si le terrain compte 2 femmes ou moins.
+    - Sépare les coéquipiers du tour précédent.
+    - Sépare deux joueurs qui viennent du même terrain précédent.
     """
     p0, p1, p2, p3 = players_on_court[0], players_on_court[1], players_on_court[2], players_on_court[3]
 
@@ -1033,18 +1034,17 @@ def split_players_into_opposing_teams(players_on_court, prev_teams, prev_court_b
 
     prev_team_sets = [frozenset(p.strip() for p in pair) for pair in prev_teams if len(pair) == 2]
 
-    valid_partitions = []
+    scored_partitions = []
     for t1, t2 in partitions:
         set_t1 = frozenset(p.strip() for p in t1)
         set_t2 = frozenset(p.strip() for p in t2)
-
-        if set_t1 in prev_team_sets or set_t2 in prev_team_sets:
-            continue
 
         two_women_in_team = (
             (is_woman(t1[0]) and is_woman(t1[1])) or
             (is_woman(t2[0]) and is_woman(t2[1]))
         )
+
+        same_prev_team = (set_t1 in prev_team_sets or set_t2 in prev_team_sets)
 
         c_t1_0 = prev_court_by_player.get(t1[0].strip())
         c_t1_1 = prev_court_by_player.get(t1[1].strip())
@@ -1055,23 +1055,27 @@ def split_players_into_opposing_teams(players_on_court, prev_teams, prev_court_b
             (c_t1_0 is not None and c_t1_0 == c_t1_1) or
             (c_t2_0 is not None and c_t2_0 == c_t2_1)
         )
-        valid_partitions.append((1 if two_women_in_team else 0, 1 if same_origin_in_team else 0, t1, t2))
 
-    if valid_partitions:
-        random.shuffle(valid_partitions)
-        valid_partitions.sort(key=lambda item: (item[0], item[1]))
-        return valid_partitions[0][2], valid_partitions[0][3]
+        scored_partitions.append((
+            1 if two_women_in_team else 0,
+            1 if same_prev_team else 0,
+            1 if same_origin_in_team else 0,
+            t1,
+            t2
+        ))
 
-    return [p0, p2], [p1, p3]
+    random.shuffle(scored_partitions)
+    scored_partitions.sort(key=lambda item: (item[0], item[1], item[2]))
+    return scored_partitions[0][3], scored_partitions[0][4]
 
 def generate_next_round():
     """
     Calcule le tour suivant selon la règle Montante / Descendante :
     - L'équipe gagnante monte au terrain supérieur (ou reste sur le Terrain 1).
     - L'équipe perdante descend au terrain inférieur (ou va sur le banc si terrain le plus bas).
-    - Les joueurs d'une même équipe précédente sont systématiquement séparés pour jouer
-      l'un contre l'autre au tour suivant.
-    - Évite de placer plus de 2 femmes sur un même terrain (ou deux femmes ensemble) si le banc le permet.
+    - Les joueurs d'une même équipe précédente sont séparés pour jouer l'un contre l'autre au tour suivant.
+    - Garantit qu'aucun terrain ne se retrouve avec 3 ou 4 femmes (qui forcerait deux femmes ensemble)
+      dès que le nombre total de femmes actives est <= 2 * nombre de terrains.
     """
     t = LANGUAGES[st.session_state.lang]
     last_round = st.session_state.rounds_results[-1]
@@ -1146,6 +1150,549 @@ def generate_next_round():
                 court_players[c_num].append(unique_candidates.pop(0))
 
         new_bench = sorted(list(forced_bench) + unique_candidates)
+
+    # Équilibrage anti-doublon féminin entre terrains voisins :
+    # Si un terrain a >= 3 femmes (ex. Triinu + Vicky + une 3e femme) et qu'un terrain voisin a <= 1 femme,
+    # on échange 1 femme avec 1 homme du terrain voisin pour empêcher deux femmes d'être forcées de jouer ensemble.
+    for _ in range(num_courts * 2):
+        overloaded_court = None
+        for c_num in range(1, num_courts + 1):
+            w_list = [p for p in court_players[c_num] if is_woman(p)]
+            if len(w_list) >= 3:
+                overloaded_court = c_num
+                break
+        if overloaded_court is None:
+            break
+
+        donor_court = None
+        best_dist = 999
+        for c_num in range(1, num_courts + 1):
+            if c_num == overloaded_court:
+                continue
+            w_count = sum(1 for p in court_players[c_num] if is_woman(p))
+            m_count = sum(1 for p in court_players[c_num] if not is_woman(p))
+            if w_count <= 1 and m_count >= 1:
+                dist = abs(c_num - overloaded_court)
+                if dist < best_dist:
+                    best_dist = dist
+                    donor_court = c_num
+
+        if donor_court is not None:
+            women_over = [p for p in court_players[overloaded_court] if is_woman(p)]
+            men_donor = [p for p in court_players[donor_court] if not is_woman(p)]
+            w_swap = random.choice(women_over)
+            m_swap = random.choice(men_donor)
+            court_players[overloaded_court].remove(w_swap)
+            court_players[overloaded_court].append(m_swap)
+            court_players[donor_court].remove(m_swap)
+            court_players[donor_court].append(w_swap)
+        else:
+            # Si aucun autre terrain ne peut absorber la 3e femme, essayer avec le banc si un homme s'y trouve
+            men_on_bench = [p for p in new_bench if not is_woman(p) and p not in forced_bench]
+            if men_on_bench:
+                women_over = [p for p in court_players[overloaded_court] if is_woman(p)]
+                w_swap = random.choice(women_over)
+                m_swap = men_on_bench[0]
+                court_players[overloaded_court].remove(w_swap)
+                court_players[overloaded_court].append(m_swap)
+                new_bench.remove(m_swap)
+                new_bench.append(w_swap)
+                new_bench.sort()
+                bench_stats[m_swap] = max(0, bench_stats.get(m_swap, 1) - 1)
+                bench_stats[w_swap] = bench_stats.get(w_swap, 0) + 1
+            else:
+                break
+
+    for p in new_bench:
+        bench_stats[p] = bench_stats.get(p, 0) + 1
+
+    new_courts = []
+    for c_num in range(1, num_courts + 1):
+        t1, t2 = split_players_into_opposing_teams(court_players[c_num], prev_teams, prev_court_by_player, c_num)
+        new_courts.append({
+            "court": c_num,
+            "t1": t1,
+            "t2": t2,
+            "winner": None
+        })
+
+    start_dt = datetime.combine(session_date, start_time) + timedelta(minutes=match_time * (next_r_num - 1))
+    round_time_str = start_dt.strftime("%H:%M")
+
+    st.session_state.rounds_results.append({
+        "round_num": next_r_num,
+        "time_str": round_time_str,
+        "duration_str": f"{match_time} min",
+        "courts": new_courts,
+        "bench": new_bench
+    })
+    st.session_state.bench_stats = bench_stats
+    persist_current_session()
+
+def build_schedule_pdf_bytes(rounds):
+    t = LANGUAGES[st.session_state.lang]
+
+    pdf = FPDF(orientation="L", unit="mm", format="A4")
+    pdf.set_auto_page_break(auto=True, margin=12)
+    pdf.add_page()
+
+    date_formatted = session_date.strftime("%d/%m/%Y")
+    pdf.set_font("Helvetica", "B", 20)
+    pdf.set_text_color(0, 0, 0)
+    pdf.cell(0, 12, encode_latin1(t["pdf_title"].format(date_formatted)), ln=True, align="C")
+    pdf.ln(3)
+
+    num_courts = len(rounds[0]["courts"]) if rounds else court_count
+    usable_width = 277.0
+    w_time = 28.0
+    w_bench = 62.0
+    w_court = (usable_width - w_time - w_bench) / num_courts
+
+    header_h = 11.0
+    pdf.set_fill_color(205, 208, 211)
+    pdf.set_draw_color(130, 130, 130)
+    pdf.set_line_width(0.3)
+    pdf.set_font("Helvetica", "B", 10)
+
+    pdf.cell(w_time, header_h, encode_latin1(t["pdf_time"]), border=1, align="C", fill=True)
+    for c_idx in range(1, num_courts + 1):
+        pdf.cell(w_court, header_h, encode_latin1(t["pdf_court"].format(c_idx)), border=1, align="C", fill=True)
+    pdf.cell(w_bench, header_h, encode_latin1(t["pdf_bench"]), border=1, align="C", fill=True)
+    pdf.ln()
+
+    row_h = 21.0
+    for idx, r in enumerate(rounds):
+        if pdf.get_y() + row_h > 198:
+            pdf.add_page()
+            pdf.set_fill_color(205, 208, 211)
+            pdf.set_font("Helvetica", "B", 10)
+            pdf.cell(w_time, header_h, encode_latin1(t["pdf_time"]), border=1, align="C", fill=True)
+            for c_idx in range(1, num_courts + 1):
+                pdf.cell(w_court, header_h, encode_latin1(t["pdf_court"].format(c_idx)), border=1, align="C", fill=True)
+            pdf.cell(w_bench, header_h, encode_latin1(t["pdf_bench"]), border=1, align="C", fill=True)
+            pdf.ln()
+
+        is_shaded = (idx % 2 == 1)
+        pdf.set_fill_color(242, 243, 245) if is_shaded else pdf.set_fill_color(255, 255, 255)
+
+        x_start = pdf.get_x()
+        y_start = pdf.get_y()
+
+        pdf.set_font("Helvetica", "B", 10)
+        pdf.cell(w_time, row_h, encode_latin1(r.get("time_str", "")), border=1, align="C", fill=True)
+
+        for c in r["courts"]:
+            x_cell = pdf.get_x()
+            pdf.rect(x_cell, y_start, w_court, row_h, style="DF")
+
+            w_mark_1 = " (G)" if c.get("winner") == "t1" else (" (P)" if c.get("winner") == "t2" else "")
+            w_mark_2 = " (G)" if c.get("winner") == "t2" else (" (P)" if c.get("winner") == "t1" else "")
+
+            t1_str = f"{c['t1'][0]} + {c['t1'][1]}{w_mark_1}"
+            t2_str = f"{c['t2'][0]} + {c['t2'][1]}{w_mark_2}"
+
+            pdf.set_xy(x_cell, y_start + 3.0)
+            pdf.set_font("Helvetica", "B" if c.get("winner") == "t1" else "", 9.5)
+            pdf.cell(w_court, 5.0, encode_latin1(t1_str), align="C")
+
+            pdf.set_xy(x_cell, y_start + 8.0)
+            pdf.set_font("Helvetica", "B", 9.0)
+            pdf.cell(w_court, 5.0, "VS", align="C")
+
+            pdf.set_xy(x_cell, y_start + 13.0)
+            pdf.set_font("Helvetica", "B" if c.get("winner") == "t2" else "", 9.5)
+            pdf.cell(w_court, 5.0, encode_latin1(t2_str), align="C")
+
+            pdf.set_xy(x_cell + w_court, y_start)
+
+        x_bench = pdf.get_x()
+        pdf.rect(x_bench, y_start, w_bench, row_h, style="DF")
+        bench_text = ", ".join(r["bench"]) if r["bench"] else "-"
+        pdf.set_font("Helvetica", "", 9.5)
+
+        lines_est = pdf.multi_cell(w_bench - 4, 5.0, encode_latin1(bench_text), split_only=True)
+        total_txt_h = len(lines_est) * 5.0
+        y_offset = max(2.0, (row_h - total_txt_h) / 2.0)
+        pdf.set_xy(x_bench + 2, y_start + y_offset)
+        pdf.multi_cell(w_bench - 4, 5.0, encode_latin1(bench_text), align="C")
+
+        pdf.set_xy(x_start, y_start + row_h)
+
+    raw = pdf.output(dest="S")
+    return raw.encode("latin-1") if isinstance(raw, str) else bytes(raw)
+
+st.markdown("---")
+t = LANGUAGES[st.session_state.lang]
+col_b1, col_b2, col_b3 = st.columns(3)
+
+with col_b1:
+    if st.button(t["btn_generate"], use_container_width=True, type="primary", key="btn_generate_matches"):
+        generate_round_1()
+
+with col_b2:
+    if st.button(t["btn_reset"], use_container_width=True, key="btn_reset_draws"):
+        st.session_state.rounds_results = []
+        st.session_state.bench_stats = {}
+        st.rerun()
+
+if st.session_state.rounds_results:
+    with col_b3:
+        st.download_button(
+            label=t["btn_download"],
+            data=build_schedule_pdf_bytes(st.session_state.rounds_results),
+            file_name=t["pdf_filename"],
+            mime="application/pdf",
+            use_container_width=True
+        )
+
+    if st.session_state.bench_stats:
+        with st.expander(t["stats_expander"], expanded=False):
+            stats_sorted = sorted(st.session_state.bench_stats.items(), key=lambda x: (-x[1], x[0]))
+            cols_stats = st.columns(4)
+            for idx, (player_name, count) in enumerate(stats_sorted):
+                with cols_stats[idx % 4]:
+                    st.write(f"**{player_name}** : {count} {t['pause_unit']}")
+
+    st.markdown(t["schedule_title"])
+    max_rounds = total_time // match_time
+
+    for r_idx, r in enumerate(st.session_state.rounds_results):
+        st.markdown(f"<div class='round-header'>🔄 {t['pdf_tour']} {r['round_num']} - {r.get('time_str', '')} ({r['duration_str']})</div>", unsafe_allow_html=True)
+
+        num_r_courts = len(r['courts'])
+        court_cols = st.columns(num_r_courts)
+        for i, c in enumerate(r['courts']):
+            with court_cols[i]:
+                if c['court'] == 1:
+                    c_title = t['court_top']
+                elif c['court'] == num_r_courts:
+                    c_title = t['court_bottom'].format(c['court'])
+                else:
+                    c_title = f"{t['court_label']} {c['court']}"
+
+                t1_badge = "✅ " if c.get("winner") == "t1" else ("❌ " if c.get("winner") == "t2" else "")
+                t2_badge = "✅ " if c.get("winner") == "t2" else ("❌ " if c.get("winner") == "t1" else "")
+
+                st.markdown(f"""
+                <div class='court-card'>
+                    <b>{c_title}</b><br><br>
+                    👥 <b>{t['team1_label']}</b> {t1_badge}{c['t1'][0]} + {c['t1'][1]}<br>
+                    <span style='color:red; font-weight:bold;'>VS</span><br>
+                    👥 <b>{t['team2_label']}</b> {t2_badge}{c['t2'][0]} + {c['t2'][1]}
+                </div>
+                """, unsafe_allow_html=True)
+
+                options_res = [t["pending_option"], t["win_t1"], t["win_t2"]]
+                current_idx = 0
+                if c.get("winner") == "t1":
+                    current_idx = 1
+                elif c.get("winner") == "t2":
+                    current_idx = 2
+
+                is_locked = (r_idx < len(st.session_state.rounds_results) - 1)
+                choice = st.selectbox(
+                    t["result_label"],
+                    options_res,
+                    index=current_idx,
+                    key=f"res_r{r['round_num']}_c{c['court']}",
+                    disabled=is_locked
+                )
+
+                new_winner = "t1" if choice == t["win_t1"] else ("t2" if choice == t["win_t2"] else None)
+                if new_winner != c.get("winner"):
+                    st.session_state.rounds_results[r_idx]["courts"][i]["winner"] = new_winner
+                    persist_current_session()
+                    st.rerun()
+
+        if r['bench']:
+            st.markdown(f"<div class='bench-card'>{t['bench_label']}{', '.join(r['bench'])}</div>", unsafe_allow_html=True)
+
+    current_round_count = len(st.session_state.rounds_results)
+    if current_round_count < max_rounds:
+        st.markdown("<br>", unsafe_allow_html=True)
+        if st.button(t["btn_next_round"].format(current_round_count + 1), use_container_width=True, type="primary", key="btn_generate_next"):
+            generate_next_round()
+            st.rerun()
+    else:
+        st.success(t["max_rounds_reached"].format(max_rounds))
+
+#"""
+#====================================================================
+#PARTIE 3 : LOGIQUE DES TOURS, EXPORT PDF & AFFICHAGE DES TERRAINS
+#====================================================================
+#"""
+
+def is_woman(player_name):
+    clean_name = player_name.strip()
+    if "players_gender" in st.session_state:
+        return st.session_state.players_gender.get(clean_name, "M") == "F"
+    return clean_name in DEFAULT_WOMEN
+
+def generate_round_1():
+    """Tirage au sort aléatoire pour le Tour 1 en évitant de mettre deux femmes (F) dans la même équipe si possible."""
+    t = LANGUAGES[st.session_state.lang]
+    players_needed = court_count * 4
+    if len(selected_players) < players_needed:
+        st.error(t["error_min_players"].format(players_needed, court_count, len(selected_players)))
+        return
+
+    forced_bench = set(excluded_by_round.get(1, []))
+    active_candidates = [p for p in selected_players if p not in forced_bench]
+    if len(active_candidates) < players_needed:
+        st.error(t["error_too_many_excluded"].format(1, len(forced_bench), len(active_candidates), players_needed))
+        return
+
+    random.shuffle(active_candidates)
+
+    women_all = [p for p in active_candidates if is_woman(p)]
+    men_all = [p for p in active_candidates if not is_woman(p)]
+
+    max_teams = court_count * 2
+    if len(women_all) <= max_teams:
+        playing_women = list(women_all)
+        remaining_spots = players_needed - len(playing_women)
+        playing_men = men_all[:remaining_spots]
+        extra_bench = men_all[remaining_spots:]
+    else:
+        playing_women = women_all[:max_teams]
+        extra_women = women_all[max_teams:]
+        remaining_spots = players_needed - len(playing_women)
+        if len(men_all) >= remaining_spots:
+            playing_men = men_all[:remaining_spots]
+            extra_bench = extra_women + men_all[remaining_spots:]
+        else:
+            playing_men = list(men_all)
+            needed_more = players_needed - (len(playing_women) + len(playing_men))
+            playing_women.extend(extra_women[:needed_more])
+            extra_bench = extra_women[needed_more:]
+
+    random.shuffle(playing_women)
+    random.shuffle(playing_men)
+
+    teams = []
+    while playing_women and playing_men:
+        teams.append([playing_women.pop(), playing_men.pop()])
+
+    leftovers = playing_women + playing_men
+    random.shuffle(leftovers)
+    for i in range(0, len(leftovers), 2):
+        teams.append([leftovers[i], leftovers[i + 1]])
+
+    random.shuffle(teams)
+    bench_r1 = sorted(list(forced_bench) + extra_bench)
+
+    courts_r1 = []
+    for c in range(court_count):
+        idx = c * 2
+        courts_r1.append({
+            "court": c + 1,
+            "t1": teams[idx],
+            "t2": teams[idx + 1],
+            "winner": None
+        })
+
+    bench_stats = {p: 0 for p in selected_players}
+    for p in bench_r1:
+        bench_stats[p] += 1
+
+    round_time_str = datetime.combine(session_date, start_time).strftime("%H:%M")
+
+    st.session_state.current_session_id = f"{session_date.isoformat()}_{start_time.strftime('%H%M')}"
+    st.session_state.rounds_results = [{
+        "round_num": 1,
+        "time_str": round_time_str,
+        "duration_str": f"{match_time} min",
+        "courts": courts_r1,
+        "bench": bench_r1
+    }]
+    st.session_state.bench_stats = bench_stats
+    persist_current_session()
+
+def split_players_into_opposing_teams(players_on_court, prev_teams, prev_court_by_player, current_court):
+    """
+    Pour 4 joueurs présents sur current_court :
+    - Évite en priorité absolue de mettre deux femmes (F) dans la même équipe si le terrain compte 2 femmes ou moins.
+    - Sépare les coéquipiers du tour précédent.
+    - Sépare deux joueurs qui viennent du même terrain précédent.
+    """
+    p0, p1, p2, p3 = players_on_court[0], players_on_court[1], players_on_court[2], players_on_court[3]
+
+    partitions = [
+        ([p0, p1], [p2, p3]),
+        ([p0, p2], [p1, p3]),
+        ([p0, p3], [p1, p2])
+    ]
+
+    prev_team_sets = [frozenset(p.strip() for p in pair) for pair in prev_teams if len(pair) == 2]
+
+    scored_partitions = []
+    for t1, t2 in partitions:
+        set_t1 = frozenset(p.strip() for p in t1)
+        set_t2 = frozenset(p.strip() for p in t2)
+
+        two_women_in_team = (
+            (is_woman(t1[0]) and is_woman(t1[1])) or
+            (is_woman(t2[0]) and is_woman(t2[1]))
+        )
+
+        same_prev_team = (set_t1 in prev_team_sets or set_t2 in prev_team_sets)
+
+        c_t1_0 = prev_court_by_player.get(t1[0].strip())
+        c_t1_1 = prev_court_by_player.get(t1[1].strip())
+        c_t2_0 = prev_court_by_player.get(t2[0].strip())
+        c_t2_1 = prev_court_by_player.get(t2[1].strip())
+
+        same_origin_in_team = (
+            (c_t1_0 is not None and c_t1_0 == c_t1_1) or
+            (c_t2_0 is not None and c_t2_0 == c_t2_1)
+        )
+
+        scored_partitions.append((
+            1 if two_women_in_team else 0,
+            1 if same_prev_team else 0,
+            1 if same_origin_in_team else 0,
+            t1,
+            t2
+        ))
+
+    random.shuffle(scored_partitions)
+    scored_partitions.sort(key=lambda item: (item[0], item[1], item[2]))
+    return scored_partitions[0][3], scored_partitions[0][4]
+
+def generate_next_round():
+    """
+    Calcule le tour suivant selon la règle Montante / Descendante :
+    - L'équipe gagnante monte au terrain supérieur (ou reste sur le Terrain 1).
+    - L'équipe perdante descend au terrain inférieur (ou va sur le banc si terrain le plus bas).
+    - Les joueurs d'une même équipe précédente sont séparés pour jouer l'un contre l'autre au tour suivant.
+    - Garantit qu'aucun terrain ne se retrouve avec 3 ou 4 femmes (qui forcerait deux femmes ensemble)
+      dès que le nombre total de femmes actives est <= 2 * nombre de terrains.
+    """
+    t = LANGUAGES[st.session_state.lang]
+    last_round = st.session_state.rounds_results[-1]
+    next_r_num = last_round["round_num"] + 1
+    num_courts = len(last_round["courts"])
+    players_needed = num_courts * 4
+
+    for c in last_round["courts"]:
+        if c.get("winner") not in ["t1", "t2"]:
+            st.error(t["error_missing_results"].format(last_round["round_num"]))
+            return
+
+    forced_bench = set(excluded_by_round.get(next_r_num, []))
+    if len(selected_players) - len(forced_bench) < players_needed:
+        st.error(t["error_too_many_excluded"].format(next_r_num, len(forced_bench), len(selected_players) - len(forced_bench), players_needed))
+        return
+
+    prev_teams = []
+    prev_court_by_player = {}
+    winners = {}
+    losers = {}
+    for c in last_round["courts"]:
+        c_num = c["court"]
+        prev_teams.append(list(c["t1"]))
+        prev_teams.append(list(c["t2"]))
+        for p in c["t1"] + c["t2"]:
+            prev_court_by_player[p.strip()] = c_num
+        if c["winner"] == "t1":
+            winners[c_num] = list(c["t1"])
+            losers[c_num] = list(c["t2"])
+        else:
+            winners[c_num] = list(c["t2"])
+            losers[c_num] = list(c["t1"])
+
+    court_players = {c: [] for c in range(1, num_courts + 1)}
+
+    for c_num in range(1, num_courts + 1):
+        target_win = max(1, c_num - 1)
+        court_players[target_win].extend(winners[c_num])
+
+        if c_num < num_courts:
+            court_players[c_num + 1].extend(losers[c_num])
+
+    bottom_losers = losers[num_courts]
+    prev_bench = last_round["bench"]
+    bench_stats = st.session_state.bench_stats.copy()
+
+    if len(selected_players) == players_needed and not forced_bench:
+        court_players[num_courts].extend(bottom_losers)
+        new_bench = []
+    else:
+        for c_num in range(1, num_courts + 1):
+            court_players[c_num] = [p for p in court_players[c_num] if p not in forced_bench]
+
+        already_assigned = {p for plist in court_players.values() for p in plist}
+        pool_candidates = [p for p in (prev_bench + bottom_losers + selected_players) if p not in forced_bench and p not in already_assigned]
+        unique_candidates = list(dict.fromkeys(pool_candidates))
+
+        random.shuffle(unique_candidates)
+        unique_candidates.sort(key=lambda p: (0 if p in prev_bench else 1, -bench_stats.get(p, 0)))
+
+        for c_num in range(1, num_courts + 1):
+            while len(court_players[c_num]) < 4 and unique_candidates:
+                women_on_c = sum(1 for pl in court_players[c_num] if is_woman(pl))
+                if women_on_c >= 2:
+                    men_avail = [cand for cand in unique_candidates if not is_woman(cand)]
+                    if men_avail:
+                        chosen = men_avail[0]
+                        unique_candidates.remove(chosen)
+                        court_players[c_num].append(chosen)
+                        continue
+                court_players[c_num].append(unique_candidates.pop(0))
+
+        new_bench = sorted(list(forced_bench) + unique_candidates)
+
+    # Équilibrage anti-doublon féminin entre terrains voisins :
+    # Si un terrain a >= 3 femmes (ex. Triinu + Vicky + une 3e femme) et qu'un terrain voisin a <= 1 femme,
+    # on échange 1 femme avec 1 homme du terrain voisin pour empêcher deux femmes d'être forcées de jouer ensemble.
+    for _ in range(num_courts * 2):
+        overloaded_court = None
+        for c_num in range(1, num_courts + 1):
+            w_list = [p for p in court_players[c_num] if is_woman(p)]
+            if len(w_list) >= 3:
+                overloaded_court = c_num
+                break
+        if overloaded_court is None:
+            break
+
+        donor_court = None
+        best_dist = 999
+        for c_num in range(1, num_courts + 1):
+            if c_num == overloaded_court:
+                continue
+            w_count = sum(1 for p in court_players[c_num] if is_woman(p))
+            m_count = sum(1 for p in court_players[c_num] if not is_woman(p))
+            if w_count <= 1 and m_count >= 1:
+                dist = abs(c_num - overloaded_court)
+                if dist < best_dist:
+                    best_dist = dist
+                    donor_court = c_num
+
+        if donor_court is not None:
+            women_over = [p for p in court_players[overloaded_court] if is_woman(p)]
+            men_donor = [p for p in court_players[donor_court] if not is_woman(p)]
+            w_swap = random.choice(women_over)
+            m_swap = random.choice(men_donor)
+            court_players[overloaded_court].remove(w_swap)
+            court_players[overloaded_court].append(m_swap)
+            court_players[donor_court].remove(m_swap)
+            court_players[donor_court].append(w_swap)
+        else:
+            # Si aucun autre terrain ne peut absorber la 3e femme, essayer avec le banc si un homme s'y trouve
+            men_on_bench = [p for p in new_bench if not is_woman(p) and p not in forced_bench]
+            if men_on_bench:
+                women_over = [p for p in court_players[overloaded_court] if is_woman(p)]
+                w_swap = random.choice(women_over)
+                m_swap = men_on_bench[0]
+                court_players[overloaded_court].remove(w_swap)
+                court_players[overloaded_court].append(m_swap)
+                new_bench.remove(m_swap)
+                new_bench.append(w_swap)
+                new_bench.sort()
+                bench_stats[m_swap] = max(0, bench_stats.get(m_swap, 1) - 1)
+                bench_stats[w_swap] = bench_stats.get(w_swap, 0) + 1
+            else:
+                break
 
     for p in new_bench:
         bench_stats[p] = bench_stats.get(p, 0) + 1
