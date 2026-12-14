@@ -924,11 +924,11 @@ with st.expander(t["memory_expander"], expanded=True):
                         save_memory(st.session_state.memory)
                         st.rerun()
 
-"""
-====================================================================
-PARTIE 3 : LOGIQUE DES TOURS, EXPORT PDF & AFFICHAGE DES TERRAINS
-====================================================================
-"""
+#"""
+#====================================================================
+#PARTIE 3 : LOGIQUE DES TOURS, EXPORT PDF & AFFICHAGE DES TERRAINS
+#====================================================================
+#"""
 
 def is_woman(player_name):
     clean_name = player_name.strip()
