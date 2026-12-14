@@ -813,9 +813,9 @@ def persist_current_session():
     }
     upsert_session_in_memory(session_obj)
 
-"""
---- MÉMOIRE : TOUTES LES SESSIONS & FUTURE DATE ---
-"""
+#"""
+#--- MÉMOIRE : TOUTES LES SESSIONS & FUTURE DATE ---
+#"""
 t = LANGUAGES[st.session_state.lang]
 with st.expander(t["memory_expander"], expanded=True):
     col_m1, col_m2 = st.columns([1.15, 1.35])
