@@ -847,10 +847,23 @@ with st.expander(t["memory_expander"], expanded=True):
                         st.session_state.memory["sessions"] = [item for item in st.session_state.memory["sessions"] if item.get("id") != s_id]
                         save_memory(st.session_state.memory)
                         st.rerun()
-#partie3
+
+"""
+====================================================================
+PARTIE 3 : LOGIQUE DES TOURS, EXPORT PDF & AFFICHAGE DES TERRAINS
+====================================================================
+"""
+
+WOMEN_PLAYERS = {
+    "Marie-Noelle", "Joanna", "Fausta", "Elaine", "Carol",
+    "Nathalie", "Jane", "TriinP", "Eline"
+}
+
+def is_woman(player_name):
+    return player_name.strip() in WOMEN_PLAYERS
 
 def generate_round_1():
-    """Tirage au sort aléatoire uniquement pour le Tour 1."""
+    """Tirage au sort aléatoire pour le Tour 1 en évitant de mettre deux femmes dans la même équipe si possible."""
     t = LANGUAGES[st.session_state.lang]
     players_needed = court_count * 4
     if len(selected_players) < players_needed:
@@ -864,17 +877,59 @@ def generate_round_1():
         return
 
     random.shuffle(active_candidates)
-    playing_r1 = active_candidates[:players_needed]
-    extra_bench = active_candidates[players_needed:]
+
+    # Priorité aux femmes pour qu'elles jouent au Tour 1 si le banc est nécessaire,
+    # ou répartition équilibrée, puis constitution des paires en évitant femme + femme.
+    women_all = [p for p in active_candidates if is_woman(p)]
+    men_all = [p for p in active_candidates if not is_woman(p)]
+
+    max_teams = court_count * 2
+    # Sélectionner les joueurs sur le terrain en limitant si possible le nombre de femmes > max_teams
+    # (sinon il est mathématiquement impossible d'éviter deux femmes ensemble)
+    if len(women_all) <= max_teams:
+        playing_women = list(women_all)
+        remaining_spots = players_needed - len(playing_women)
+        playing_men = men_all[:remaining_spots]
+        extra_bench = men_all[remaining_spots:]
+    else:
+        # Trop de femmes pour avoir au plus 1 femme par équipe : on en met max_teams sur le terrain
+        # et le surplus va en priorité sur le banc si possible
+        playing_women = women_all[:max_teams]
+        extra_women = women_all[max_teams:]
+        remaining_spots = players_needed - len(playing_women)
+        if len(men_all) >= remaining_spots:
+            playing_men = men_all[:remaining_spots]
+            extra_bench = extra_women + men_all[remaining_spots:]
+        else:
+            playing_men = list(men_all)
+            needed_more = players_needed - (len(playing_women) + len(playing_men))
+            playing_women.extend(extra_women[:needed_more])
+            extra_bench = extra_women[needed_more:]
+
+    random.shuffle(playing_women)
+    random.shuffle(playing_men)
+
+    teams = []
+    # Tant qu'il reste au moins 1 femme et 1 homme, on forme une paire mixte
+    while playing_women and playing_men:
+        teams.append([playing_women.pop(), playing_men.pop()])
+
+    # Former des paires avec les joueurs restants (hommes restants ou femmes restantes)
+    leftovers = playing_women + playing_men
+    random.shuffle(leftovers)
+    for i in range(0, len(leftovers), 2):
+        teams.append([leftovers[i], leftovers[i + 1]])
+
+    random.shuffle(teams)
     bench_r1 = sorted(list(forced_bench) + extra_bench)
 
     courts_r1 = []
     for c in range(court_count):
-        idx = c * 4
+        idx = c * 2
         courts_r1.append({
             "court": c + 1,
-            "t1": [playing_r1[idx], playing_r1[idx+1]],
-            "t2": [playing_r1[idx+2], playing_r1[idx+3]],
+            "t1": teams[idx],
+            "t2": teams[idx + 1],
             "winner": None
         })
 
