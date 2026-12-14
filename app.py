@@ -409,9 +409,9 @@ def build_guide_pdf_bytes(lang_key):
     raw = pdf.output(dest="S")
     return raw.encode("latin-1") if isinstance(raw, str) else bytes(raw)
 
-"""
---- GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE ---
-"""
+#"""
+#--- GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE ---
+#"""
 MEMORY_FILE = "sessions_history_padel_lunes.json"
 
 def load_memory():
@@ -444,9 +444,9 @@ def upsert_session_in_memory(session_obj):
     mem["sessions"] = sessions
     save_memory(mem)
 
-"""
---- INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE ---
-"""
+#"""
+#--- INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE ---
+#"""
 if "lang" not in st.session_state:
     st.session_state.lang = "Français"
 
@@ -465,9 +465,9 @@ if "pending_session_load" not in st.session_state:
 if "pending_future_load" not in st.session_state:
     st.session_state.pending_future_load = None
 
-"""
---- GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS AVEC GENRE (F / M) ---
-"""
+#"""
+#--- GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS AVEC GENRE (F / M) ---
+#"""
 DB_FILE = "players_padel_lunes.txt"
 
 DEFAULT_WOMEN = {
@@ -528,9 +528,9 @@ if "rounds_results" not in st.session_state:
 if "bench_stats" not in st.session_state:
     st.session_state.bench_stats = {}
 
-"""
---- APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS ---
-"""
+#"""
+#--- APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS ---
+#"""
 if st.session_state.pending_future_load is not None:
     fut = st.session_state.pending_future_load
     st.session_state["di_session_date"] = fut["date_val"]
@@ -601,9 +601,9 @@ with col_top_btn:
         key=f"top_guide_dl_{active_lang}"
     )
 
-"""
---- RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) ---
-"""
+#"""
+#--- RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) ---
+#"""
 t_guide = LANGUAGES[active_lang]
 other_langs = [lk for lk in ["Français", "English", "Español"] if lk != active_lang]
 
