@@ -365,11 +365,11 @@ LANGUAGES = {
 }
 
 
-"""
-====================================================================
-PARTIE 2 : GÉNÉRATION PDF, MÉMOIRE DES SESSIONS, JOUEURS (F/M) & PARAMÈTRES
-====================================================================
-"""
+#"""
+#====================================================================
+#PARTIE 2 : GÉNÉRATION PDF, MÉMOIRE DES SESSIONS, JOUEURS (F/M) & PARAMÈTRES
+#====================================================================
+#"""
 
 def encode_latin1(text):
     return text.encode("latin-1", "replace").decode("latin-1")
