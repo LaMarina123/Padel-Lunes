@@ -528,9 +528,9 @@ if "rounds_results" not in st.session_state:
 if "bench_stats" not in st.session_state:
     st.session_state.bench_stats = {}
 
-"""
---- APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS ---
-"""
+#"""
+#--- APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS ---
+#"""
 if st.session_state.pending_future_load is not None:
     fut = st.session_state.pending_future_load
     st.session_state["di_session_date"] = fut["date_val"]
