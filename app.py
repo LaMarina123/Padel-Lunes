@@ -8,7 +8,7 @@ from fpdf import FPDF
 
 st.set_page_config(page_title="Padel Lunes", page_icon="🎾", layout="wide")
 
-""" CODE ADMINISTRATEUR """
+#""" CODE ADMINISTRATEUR """
 ADMIN_CODE = "admin"
 
 st.markdown("""
@@ -21,7 +21,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-""" DICTIONNAIRE DE TRADUCTION & MODE D'EMPLOI SIMPLE """
+#""" DICTIONNAIRE DE TRADUCTION & MODE D'EMPLOI SIMPLE """
 LANGUAGES = {
     "Français": {
         "subtitle": "Gestionnaire & Générateur de Matchs (Montante-Descendante Individuelle)",
