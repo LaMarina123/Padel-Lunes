@@ -8,7 +8,7 @@ from fpdf import FPDF
 
 st.set_page_config(page_title="Padel Lunes", page_icon="🎾", layout="wide")
 
-""" CODE ADMINISTRATEUR """
+#""" CODE ADMINISTRATEUR """
 ADMIN_CODE = "admin"
 
 st.markdown("""
@@ -21,7 +21,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-""" DICTIONNAIRE DE TRADUCTION & MODE D'EMPLOI SIMPLE """
+#""" DICTIONNAIRE DE TRADUCTION & MODE D'EMPLOI SIMPLE """
 LANGUAGES = {
     "Français": {
         "subtitle": "Gestionnaire & Générateur de Matchs (Montante-Descendante Individuelle)",
@@ -363,7 +363,7 @@ def encode_latin1(text):
     return text.encode("latin-1", "replace").decode("latin-1")
 
 def build_guide_pdf_bytes(lang_key):
-    """Génère en mémoire les octets du PDF du mode d'emploi simple dans la langue choisie."""
+   # """Génère en mémoire les octets du PDF du mode d'emploi simple dans la langue choisie."""
     t = LANGUAGES[lang_key]
     pdf = FPDF(orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=15)
@@ -398,7 +398,7 @@ def build_guide_pdf_bytes(lang_key):
     raw = pdf.output(dest="S")
     return raw.encode("latin-1") if isinstance(raw, str) else bytes(raw)
 
-""" GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE """
+#""" GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE """
 MEMORY_FILE = "sessions_history_padel_lunes.json"
 
 def load_memory():
@@ -484,7 +484,7 @@ if "rounds_results" not in st.session_state:
 if "bench_stats" not in st.session_state:
     st.session_state.bench_stats = {}
 
-""" APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS """
+#""" APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS """
 if st.session_state.pending_future_load is not None:
     fut = st.session_state.pending_future_load
     st.session_state["di_session_date"] = fut["date_val"]
