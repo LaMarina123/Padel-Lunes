@@ -445,9 +445,9 @@ def upsert_session_in_memory(session_obj):
     mem["sessions"] = sessions
     save_memory(mem)
 
-"""
---- INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE ---
-"""
+#"""
+#--- INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE ---
+#"""
 if "lang" not in st.session_state:
     st.session_state.lang = "Français"
 
