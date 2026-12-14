@@ -431,7 +431,7 @@ def upsert_session_in_memory(session_obj):
     mem["sessions"] = sessions
     save_memory(mem)
 
-""" INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE """
+#""" INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE """
 if "lang" not in st.session_state:
     st.session_state.lang = "Français"
 
@@ -450,7 +450,7 @@ if "pending_session_load" not in st.session_state:
 if "pending_future_load" not in st.session_state:
     st.session_state.pending_future_load = None
 
-""" GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS """
+#""" GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS """
 DB_FILE = "players_padel_lunes.txt"
 
 def load_players():
