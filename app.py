@@ -364,6 +364,7 @@ LANGUAGES = {
     }
 }
 
+
 """
 ====================================================================
 PARTIE 2 : GÉNÉRATION PDF, MÉMOIRE DES SESSIONS, JOUEURS (F/M) & PARAMÈTRES
@@ -764,7 +765,6 @@ with col_players:
         t["select_today"].format(len(current_selected)),
         options=sorted(st.session_state.players),
         default=current_selected,
-        format_func=lambda p: f"{p} ({st.session_state.players_gender.get(p, 'M')})",
         placeholder=t["select_placeholder"],
         key="ms_players_today"
     )
