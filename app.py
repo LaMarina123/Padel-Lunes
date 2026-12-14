@@ -553,9 +553,9 @@ if "rounds_results" not in st.session_state:
 if "bench_stats" not in st.session_state:
     st.session_state.bench_stats = {}
 
-"""
---- APPLICATION DES CHARGEMENTS ET NETTOYAGES EN ATTENTE AVANT LES WIDGETS ---
-"""
+#"""
+#--- APPLICATION DES CHARGEMENTS ET NETTOYAGES EN ATTENTE AVANT LES WIDGETS ---
+#"""
 if st.session_state.clear_add_player_input:
     st.session_state["add_player_input"] = ""
     st.session_state.clear_add_player_input = False
