@@ -525,8 +525,7 @@ with col_title:
 st.title("Padel Lunes")
 st.subheader(t_top["subtitle"])
 with col_top_btn:
-st.markdown("
-", unsafe_allow_html=True)
+st.markdown("<br>", unsafe_allow_html=True)
 st.download_button(
 label=t_top["top_guide_btn"],
 data=build_guide_pdf_bytes(active_lang),
