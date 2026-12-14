@@ -466,9 +466,9 @@ if "pending_session_load" not in st.session_state:
 if "pending_future_load" not in st.session_state:
     st.session_state.pending_future_load = None
 
-"""
---- GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS AVEC GENRE (F / M) ---
-"""
+#"""
+#--- GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS AVEC GENRE (F / M) ---
+#"""
 DB_FILE = "players_padel_lunes.txt"
 
 DEFAULT_WOMEN = {
