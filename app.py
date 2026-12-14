@@ -1,4 +1,3 @@
-#partie1
 import json
 import os
 import random
@@ -8,7 +7,12 @@ from fpdf import FPDF
 
 st.set_page_config(page_title="Padel Lunes", page_icon="🎾", layout="wide")
 
-#""" CODE ADMINISTRATEUR """
+"""
+====================================================================
+PARTIE 1 : CONFIGURATION, STYLES CSS & TRADUCTIONS (FR / EN / ES)
+====================================================================
+"""
+
 ADMIN_CODE = "admin"
 
 st.markdown("""
@@ -21,7 +25,6 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-#""" DICTIONNAIRE DE TRADUCTION & MODE D'EMPLOI SIMPLE """
 LANGUAGES = {
     "Français": {
         "subtitle": "Gestionnaire & Générateur de Matchs (Montante-Descendante Individuelle)",
@@ -38,7 +41,7 @@ LANGUAGES = {
 * *Optionnel :* Ajoutez des exclusions par tour si un joueur arrive en retard ou part plus tôt.
 
 ### 2. Jouer les tours (Montante-Descendante)
-1. **Tour 1 :** Cliquez sur **« 🎲 Tirage au sort (Tour 1) »**.
+1. **Tour 1 :** Cliquez sur **« 🎲 Tirage au sort (Tour 1) »** (évite de mettre deux joueuses F ensemble si possible).
 2. **Résultats :** Sous chaque terrain, choisissez l'équipe gagnante (*Équipe 1 Gagné* ou *Équipe 2 Gagné*).
 3. **Tour suivant :** Cliquez sur **« ➡️ Générer le Tour X »** pour appliquer la montée/descente et séparer les paires précédentes.
 4. **Export PDF :** Cliquez sur **« 📥 Télécharger le Planning (PDF) »** pour imprimer ou partager la feuille de matchs.
@@ -48,7 +51,7 @@ LANGUAGES = {
 * **Toutes les sessions :** Rechargez ou supprimez n'importe quelle session enregistrée.
 
 ### 4. Liste des joueurs
-* Ouvrez **« 🔒 Gestion de la Liste Padel Lunes »**, entrez le code `admin`, puis ajoutez ou retirez un joueur.
+* Ouvrez **« 🔒 Gestion de la Liste Padel Lunes »**, entrez le code `admin`, indiquez le nom et **F** ou **M**, puis ajoutez ou retirez un joueur.
 """,
         "guide_pdf_sections": [
             ("1. Preparer la session", [
@@ -57,7 +60,7 @@ LANGUAGES = {
                 "- Selectionnez les joueurs presents du jour et, si besoin, les exclusions par tour."
             ]),
             ("2. Jouer les tours (Montante-Descendante)", [
-                "- Tour 1 : Cliquez sur 'Tirage au sort (Tour 1)' pour composer les equipes et le banc.",
+                "- Tour 1 : Cliquez sur 'Tirage au sort (Tour 1)' pour composer les equipes (mixtes en priorite) et le banc.",
                 "- Resultats : Indiquez l'equipe gagnante sur chaque terrain, puis cliquez sur 'Generer le Tour'.",
                 "- Export : Telechargez le planning complet en PDF a tout moment."
             ]),
@@ -66,7 +69,7 @@ LANGUAGES = {
                 "- Toutes les sessions : Rechargez ou supprimez une session precedente."
             ]),
             ("4. Liste des joueurs", [
-                "- Ouvrez 'Gestion de la Liste Padel Lunes', saisissez le code admin, puis ajoutez ou supprimez un joueur."
+                "- Ouvrez 'Gestion de la Liste Padel Lunes', saisissez le code admin, choisissez F ou M, puis ajoutez ou supprimez un joueur."
             ])
         ],
         "config_title": "### ⚙️ Paramètres de Session",
@@ -84,6 +87,7 @@ LANGUAGES = {
         "admin_lock_btn": "🔒 Verrouiller la rubrique",
         "admin_error": "❌ Code administrateur incorrect.",
         "add_placeholder": "Nom du joueur...",
+        "gender_label": "Genre (F / M)",
         "add_btn": "➕ Ajouter",
         "del_placeholder": "-- Sélectionner un joueur à retirer --",
         "del_btn": "🗑️ Supprimer",
@@ -149,7 +153,7 @@ LANGUAGES = {
 * *Optional:* Set per-round exclusions for late arrivals or early departures.
 
 ### 2. Play Rounds (King of the Court)
-1. **Round 1:** Click **« 🎲 Random Draw (Round 1) »**.
+1. **Round 1:** Click **« 🎲 Random Draw (Round 1) »** (avoids pairing two women together when possible).
 2. **Results:** Under each court, select the winner (*Team 1 Won* or *Team 2 Won*).
 3. **Next round:** Click **« ➡️ Generate Round X »** to move winners/losers and split prior partners.
 4. **PDF export:** Click **« 📥 Download Schedule (PDF) »** to print or share the schedule.
@@ -159,7 +163,7 @@ LANGUAGES = {
 * **All sessions:** Reload or delete any saved session.
 
 ### 4. Player List
-* Open **« 🔒 Padel Lunes Player List Management »**, enter code `admin`, and add or remove players.
+* Open **« 🔒 Padel Lunes Player List Management »**, enter code `admin`, pick **F** or **M**, and add or remove players.
 """,
         "guide_pdf_sections": [
             ("1. Set Up a Session", [
@@ -168,7 +172,7 @@ LANGUAGES = {
                 "- Select today's players and any per-round bench exclusions if needed."
             ]),
             ("2. Play Rounds (King of the Court)", [
-                "- Round 1 : Click 'Random Draw (Round 1)' to create initial teams and bench.",
+                "- Round 1 : Click 'Random Draw (Round 1)' to create initial teams (mixed pairs first) and bench.",
                 "- Results : Pick the winner on each court, then click 'Generate Round'.",
                 "- Export : Download the full schedule PDF anytime."
             ]),
@@ -177,7 +181,7 @@ LANGUAGES = {
                 "- All sessions : Reload or delete any saved session."
             ]),
             ("4. Player List", [
-                "- Open 'Padel Lunes Player List Management', enter code admin, and add or remove players."
+                "- Open 'Padel Lunes Player List Management', enter code admin, choose F or M, and add or remove players."
             ])
         ],
         "config_title": "### ⚙️ Session Settings",
@@ -195,6 +199,7 @@ LANGUAGES = {
         "admin_lock_btn": "🔒 Lock section",
         "admin_error": "❌ Incorrect admin code.",
         "add_placeholder": "Player name...",
+        "gender_label": "Gender (F / M)",
         "add_btn": "➕ Add",
         "del_placeholder": "-- Select a player to remove --",
         "del_btn": "🗑️ Delete",
@@ -260,7 +265,7 @@ LANGUAGES = {
 * *Opcional:* Añade exclusiones por ronda si alguien llega tarde o sale antes.
 
 ### 2. Jugar las rondas (Sube y Baja)
-1. **Ronda 1:** Haz clic en **« 🎲 Sorteo Inicial (Ronda 1) »**.
+1. **Ronda 1:** Haz clic en **« 🎲 Sorteo Inicial (Ronda 1) »** (evita poner dos mujeres F juntas si es posible).
 2. **Resultados:** Bajo cada pista, elige el ganador (*Equipo 1 Ganó* o *Equipo 2 Ganó*).
 3. **Siguiente ronda:** Haz clic en **« ➡️ Generar Ronda X »** para subir/bajar y separar parejas anteriores.
 4. **Exportar PDF:** Haz clic en **« 📥 Descargar Horario (PDF) »** para imprimir o compartir el horario.
@@ -270,7 +275,7 @@ LANGUAGES = {
 * **Todas las sesiones:** Carga o elimina cualquier sesión guardada.
 
 ### 4. Lista de jugadores
-* Abre **« 🔒 Gestión de la Lista Padel Lunes »**, introduce el código `admin`, y añade o elimina jugadores.
+* Abre **« 🔒 Gestión de la Lista Padel Lunes »**, introduce el código `admin`, elige **F** o **M**, y añade o elimina jugadores.
 """,
         "guide_pdf_sections": [
             ("1. Preparar la sesion", [
@@ -279,7 +284,7 @@ LANGUAGES = {
                 "- Selecciona los jugadores presentes de hoy y exclusiones por ronda si hace falta."
             ]),
             ("2. Jugar las rondas (Sube y Baja)", [
-                "- Ronda 1 : Haz clic en 'Sorteo Inicial (Ronda 1)' para crear equipos y banquillo.",
+                "- Ronda 1 : Haz clic en 'Sorteo Inicial (Ronda 1)' para crear equipos (mixtos primero) y banquillo.",
                 "- Resultados : Elige el ganador en cada pista y haz clic en 'Generar Ronda'.",
                 "- Exportar : Descarga el horario completo en PDF cuando quieras."
             ]),
@@ -288,7 +293,7 @@ LANGUAGES = {
                 "- Todas las sesiones : Carga o elimina cualquier sesion guardada."
             ]),
             ("4. Lista de jugadores", [
-                "- Abre 'Gestion de la Lista Padel Lunes', introduce el codigo admin, y anade o elimina jugadores."
+                "- Abre 'Gestion de la Lista Padel Lunes', introduce el codigo admin, elige F o M, y anade o elimina jugadores."
             ])
         ],
         "config_title": "### ⚙️ Configuración de la Sesión",
@@ -306,6 +311,7 @@ LANGUAGES = {
         "admin_lock_btn": "🔒 Bloquear sección",
         "admin_error": "❌ Código de administrador incorrecto.",
         "add_placeholder": "Nombre del jugador...",
+        "gender_label": "Género (F / M)",
         "add_btn": "➕ Añadir",
         "del_placeholder": "-- Seleccionar un jugador para eliminar --",
         "del_btn": "🗑️ Eliminar",
@@ -357,13 +363,18 @@ LANGUAGES = {
         "no_future_session": "No hay fecha futura guardada todavía."
     }
 }
-#partie2
+
+"""
+====================================================================
+PARTIE 2 : GÉNÉRATION PDF, MÉMOIRE DES SESSIONS, JOUEURS (F/M) & PARAMÈTRES
+====================================================================
+"""
 
 def encode_latin1(text):
     return text.encode("latin-1", "replace").decode("latin-1")
 
 def build_guide_pdf_bytes(lang_key):
-   # """Génère en mémoire les octets du PDF du mode d'emploi simple dans la langue choisie."""
+    """Génère en mémoire les octets du PDF du mode d'emploi simple dans la langue choisie."""
     t = LANGUAGES[lang_key]
     pdf = FPDF(orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=15)
@@ -398,7 +409,9 @@ def build_guide_pdf_bytes(lang_key):
     raw = pdf.output(dest="S")
     return raw.encode("latin-1") if isinstance(raw, str) else bytes(raw)
 
-#""" GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE """
+"""
+--- GESTION DE LA MÉMOIRE DES SESSIONS & FUTURE DATE ---
+"""
 MEMORY_FILE = "sessions_history_padel_lunes.json"
 
 def load_memory():
@@ -431,7 +444,9 @@ def upsert_session_in_memory(session_obj):
     mem["sessions"] = sessions
     save_memory(mem)
 
-#""" INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE """
+"""
+--- INITIALISATION DE LA LANGUE, ADMIN ET MÉMOIRE ---
+"""
 if "lang" not in st.session_state:
     st.session_state.lang = "Français"
 
@@ -450,33 +465,61 @@ if "pending_session_load" not in st.session_state:
 if "pending_future_load" not in st.session_state:
     st.session_state.pending_future_load = None
 
-#""" GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS """
+"""
+--- GESTION DU FICHIER DE SAUVEGARDE DES JOUEURS AVEC GENRE (F / M) ---
+"""
 DB_FILE = "players_padel_lunes.txt"
 
-def load_players():
+DEFAULT_WOMEN = {
+    "Marie-Noelle", "Joanna", "Fausta", "Elaine", "Carol",
+    "Nathalie", "Jane", "TriinP", "Eline"
+}
+
+def load_players_data():
+    """Charge le dictionnaire {nom_joueur: 'F' ou 'M'} depuis le fichier."""
+    players_dict = {}
     if os.path.exists(DB_FILE):
         with open(DB_FILE, "r", encoding="utf-8") as f:
-            players = [line.strip() for line in f.readlines() if line.strip()]
-            if players:
-                return players
+            for line in f.readlines():
+                entry = line.strip()
+                if not entry:
+                    continue
+                if "|" in entry:
+                    name_part, gender_part = entry.rsplit("|", 1)
+                    name_clean = name_part.strip()
+                    gender_clean = gender_part.strip().upper()
+                    if gender_clean not in ("F", "M"):
+                        gender_clean = "F" if name_clean in DEFAULT_WOMEN else "M"
+                    if name_clean:
+                        players_dict[name_clean] = gender_clean
+                else:
+                    players_dict[entry] = "F" if entry in DEFAULT_WOMEN else "M"
+        if players_dict:
+            return players_dict
 
-    default_players = [
+    default_list = [
         "Gerald", "Marie-Noelle", "Rachide", "Massimo", "Claude",
         "Geoff", "Joanna", "Bernard", "Chris", "Fausta",
         "Elaine", "Carol", "Dave", "Peter", "Nathalie",
         "Jane", "Peter Teylor", "Sam", "TriinP", "Mario",
         "René", "Brian", "Eline", "Bo", "Richard"
     ]
-    save_players(default_players)
-    return default_players
+    players_dict = {p: ("F" if p in DEFAULT_WOMEN else "M") for p in default_list}
+    save_players_data(players_dict)
+    return players_dict
 
-def save_players(players_list):
+def save_players_data(players_dict):
+    """Sauvegarde chaque joueur sous le format Nom|F ou Nom|M."""
     with open(DB_FILE, "w", encoding="utf-8") as f:
-        for player in sorted(players_list):
-            f.write(f"{player}\n")
+        for player in sorted(players_dict.keys()):
+            gender = players_dict.get(player, "M")
+            f.write(f"{player}|{gender}\n")
+
+if "players_gender" not in st.session_state:
+    st.session_state.players_gender = load_players_data()
 
 if "players" not in st.session_state:
-    st.session_state.players = load_players()
+    st.session_state.players = sorted(list(st.session_state.players_gender.keys()))
 
 if "rounds_results" not in st.session_state:
     st.session_state.rounds_results = []
@@ -484,7 +527,9 @@ if "rounds_results" not in st.session_state:
 if "bench_stats" not in st.session_state:
     st.session_state.bench_stats = {}
 
-#""" APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS """
+"""
+--- APPLICATION DES CHARGEMENTS EN ATTENTE AVANT L'INSTANCIATION DES WIDGETS ---
+"""
 if st.session_state.pending_future_load is not None:
     fut = st.session_state.pending_future_load
     st.session_state["di_session_date"] = fut["date_val"]
@@ -555,7 +600,9 @@ with col_top_btn:
         key=f"top_guide_dl_{active_lang}"
     )
 
-""" RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) """
+"""
+--- RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) ---
+"""
 t_guide = LANGUAGES[active_lang]
 other_langs = [lk for lk in ["Français", "English", "Español"] if lk != active_lang]
 
@@ -659,26 +706,52 @@ with col_players:
                     else:
                         st.error(t["admin_error"])
         else:
-            col_add_input, col_add_btn = st.columns([3, 1])
+            col_add_input, col_add_gender, col_add_btn = st.columns([2.4, 1.1, 1.2])
             with col_add_input:
-                new_player = st.text_input(t["add_placeholder"], key="add_player_input", label_visibility="collapsed", placeholder=t["add_placeholder"])
+                new_player = st.text_input(
+                    t["add_placeholder"],
+                    key="add_player_input",
+                    label_visibility="collapsed",
+                    placeholder=t["add_placeholder"]
+                )
+            with col_add_gender:
+                new_player_gender = st.selectbox(
+                    t["gender_label"],
+                    options=["F", "M"],
+                    index=1,
+                    label_visibility="collapsed",
+                    key="sb_add_player_gender"
+                )
             with col_add_btn:
                 if st.button(t["add_btn"], use_container_width=True, key="btn_add_player"):
                     cleaned_name = new_player.strip()
-                    if cleaned_name and cleaned_name not in st.session_state.players:
-                        st.session_state.players.append(cleaned_name)
-                        save_players(st.session_state.players)
+                    if cleaned_name and cleaned_name not in st.session_state.players_gender:
+                        st.session_state.players_gender[cleaned_name] = new_player_gender
+                        st.session_state.players = sorted(list(st.session_state.players_gender.keys()))
+                        save_players_data(st.session_state.players_gender)
                         st.rerun()
 
-            col_del_select, col_del_btn = st.columns([3, 1])
+            col_del_select, col_del_btn = st.columns([3.5, 1.2])
             with col_del_select:
-                player_to_delete = st.selectbox(t["del_placeholder"], [t["del_placeholder"]] + sorted(st.session_state.players), label_visibility="collapsed", key="sb_del_player")
+                del_options = [t["del_placeholder"]] + [
+                    f"{p} ({st.session_state.players_gender.get(p, 'M')})"
+                    for p in sorted(st.session_state.players)
+                ]
+                player_to_delete_label = st.selectbox(
+                    t["del_placeholder"],
+                    del_options,
+                    label_visibility="collapsed",
+                    key="sb_del_player"
+                )
             with col_del_btn:
                 if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
-                    if player_to_delete and player_to_delete != t["del_placeholder"]:
-                        st.session_state.players.remove(player_to_delete)
-                        save_players(st.session_state.players)
-                        st.rerun()
+                    if player_to_delete_label and player_to_delete_label != t["del_placeholder"]:
+                        raw_del_name = player_to_delete_label.rsplit(" (", 1)[0]
+                        if raw_del_name in st.session_state.players_gender:
+                            del st.session_state.players_gender[raw_del_name]
+                            st.session_state.players = sorted(list(st.session_state.players_gender.keys()))
+                            save_players_data(st.session_state.players_gender)
+                            st.rerun()
 
             if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
                 st.session_state.admin_unlocked = False
@@ -691,6 +764,7 @@ with col_players:
         t["select_today"].format(len(current_selected)),
         options=sorted(st.session_state.players),
         default=current_selected,
+        format_func=lambda p: f"{p} ({st.session_state.players_gender.get(p, 'M')})",
         placeholder=t["select_placeholder"],
         key="ms_players_today"
     )
@@ -739,7 +813,9 @@ def persist_current_session():
     }
     upsert_session_in_memory(session_obj)
 
-""" MÉMOIRE : TOUTES LES SESSIONS & FUTURE DATE """
+"""
+--- MÉMOIRE : TOUTES LES SESSIONS & FUTURE DATE ---
+"""
 t = LANGUAGES[st.session_state.lang]
 with st.expander(t["memory_expander"], expanded=True):
     col_m1, col_m2 = st.columns([1.15, 1.35])
@@ -847,10 +923,21 @@ with st.expander(t["memory_expander"], expanded=True):
                         st.session_state.memory["sessions"] = [item for item in st.session_state.memory["sessions"] if item.get("id") != s_id]
                         save_memory(st.session_state.memory)
                         st.rerun()
-#partie3
+
+"""
+====================================================================
+PARTIE 3 : LOGIQUE DES TOURS, EXPORT PDF & AFFICHAGE DES TERRAINS
+====================================================================
+"""
+
+def is_woman(player_name):
+    clean_name = player_name.strip()
+    if "players_gender" in st.session_state:
+        return st.session_state.players_gender.get(clean_name, "M") == "F"
+    return clean_name in DEFAULT_WOMEN
 
 def generate_round_1():
-    """Tirage au sort aléatoire uniquement pour le Tour 1."""
+    """Tirage au sort aléatoire pour le Tour 1 en évitant de mettre deux femmes (F) dans la même équipe si possible."""
     t = LANGUAGES[st.session_state.lang]
     players_needed = court_count * 4
     if len(selected_players) < players_needed:
@@ -864,17 +951,51 @@ def generate_round_1():
         return
 
     random.shuffle(active_candidates)
-    playing_r1 = active_candidates[:players_needed]
-    extra_bench = active_candidates[players_needed:]
+
+    women_all = [p for p in active_candidates if is_woman(p)]
+    men_all = [p for p in active_candidates if not is_woman(p)]
+
+    max_teams = court_count * 2
+    if len(women_all) <= max_teams:
+        playing_women = list(women_all)
+        remaining_spots = players_needed - len(playing_women)
+        playing_men = men_all[:remaining_spots]
+        extra_bench = men_all[remaining_spots:]
+    else:
+        playing_women = women_all[:max_teams]
+        extra_women = women_all[max_teams:]
+        remaining_spots = players_needed - len(playing_women)
+        if len(men_all) >= remaining_spots:
+            playing_men = men_all[:remaining_spots]
+            extra_bench = extra_women + men_all[remaining_spots:]
+        else:
+            playing_men = list(men_all)
+            needed_more = players_needed - (len(playing_women) + len(playing_men))
+            playing_women.extend(extra_women[:needed_more])
+            extra_bench = extra_women[needed_more:]
+
+    random.shuffle(playing_women)
+    random.shuffle(playing_men)
+
+    teams = []
+    while playing_women and playing_men:
+        teams.append([playing_women.pop(), playing_men.pop()])
+
+    leftovers = playing_women + playing_men
+    random.shuffle(leftovers)
+    for i in range(0, len(leftovers), 2):
+        teams.append([leftovers[i], leftovers[i + 1]])
+
+    random.shuffle(teams)
     bench_r1 = sorted(list(forced_bench) + extra_bench)
 
     courts_r1 = []
     for c in range(court_count):
-        idx = c * 4
+        idx = c * 2
         courts_r1.append({
             "court": c + 1,
-            "t1": [playing_r1[idx], playing_r1[idx+1]],
-            "t2": [playing_r1[idx+2], playing_r1[idx+3]],
+            "t1": teams[idx],
+            "t2": teams[idx + 1],
             "winner": None
         })
 
