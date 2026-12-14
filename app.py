@@ -7,11 +7,11 @@ from fpdf import FPDF
 
 st.set_page_config(page_title="Padel Lunes", page_icon="🎾", layout="wide")
 
-"""
-====================================================================
-PARTIE 1 : CONFIGURATION, STYLES CSS & TRADUCTIONS (FR / EN / ES)
-====================================================================
-"""
+#"""
+#====================================================================
+#PARTIE 1 : CONFIGURATION, STYLES CSS & TRADUCTIONS (FR / EN / ES)
+#====================================================================
+#"""
 
 ADMIN_CODE = "admin"
 
