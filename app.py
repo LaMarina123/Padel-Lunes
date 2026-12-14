@@ -536,7 +536,7 @@ type="primary",
 key=f"top_guide_dl_{active_lang}"
 )
 
---- RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) ---
+#--- RUBRIQUE MODE D'EMPLOI SIMPLE EN PDF (ADAPTÉE À LA LANGUE CHOISIE) ---
 
 t_guide = LANGUAGES[active_lang]
 other_langs = [lk for lk in ["Français", "English", "Español"] if lk != active_lang]
