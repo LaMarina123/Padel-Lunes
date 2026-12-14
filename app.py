@@ -1020,7 +1020,8 @@ def split_players_into_opposing_teams(players_on_court, prev_teams, prev_court_b
     """
     Pour 4 joueurs présents sur current_court :
     - Sépare obligatoirement les coéquipiers du tour précédent (aucune équipe du tour précédent n'est reformée).
-    - Sépare obligatoirement deux joueurs qui viennent du même terrain précédent.
+    - Évite en priorité de mettre deux femmes (F) dans la même équipe si possible.
+    - Sépare en priorité deux joueurs qui viennent du même terrain précédent.
     """
     p0, p1, p2, p3 = players_on_court[0], players_on_court[1], players_on_court[2], players_on_court[3]
 
@@ -1040,6 +1041,11 @@ def split_players_into_opposing_teams(players_on_court, prev_teams, prev_court_b
         if set_t1 in prev_team_sets or set_t2 in prev_team_sets:
             continue
 
+        two_women_in_team = (
+            (is_woman(t1[0]) and is_woman(t1[1])) or
+            (is_woman(t2[0]) and is_woman(t2[1]))
+        )
+
         c_t1_0 = prev_court_by_player.get(t1[0].strip())
         c_t1_1 = prev_court_by_player.get(t1[1].strip())
         c_t2_0 = prev_court_by_player.get(t2[0].strip())
@@ -1049,12 +1055,12 @@ def split_players_into_opposing_teams(players_on_court, prev_teams, prev_court_b
             (c_t1_0 is not None and c_t1_0 == c_t1_1) or
             (c_t2_0 is not None and c_t2_0 == c_t2_1)
         )
-        valid_partitions.append((same_origin_in_team, t1, t2))
+        valid_partitions.append((1 if two_women_in_team else 0, 1 if same_origin_in_team else 0, t1, t2))
 
     if valid_partitions:
         random.shuffle(valid_partitions)
-        valid_partitions.sort(key=lambda item: 1 if item[0] else 0)
-        return valid_partitions[0][1], valid_partitions[0][2]
+        valid_partitions.sort(key=lambda item: (item[0], item[1]))
+        return valid_partitions[0][2], valid_partitions[0][3]
 
     return [p0, p2], [p1, p3]
 
@@ -1065,6 +1071,7 @@ def generate_next_round():
     - L'équipe perdante descend au terrain inférieur (ou va sur le banc si terrain le plus bas).
     - Les joueurs d'une même équipe précédente sont systématiquement séparés pour jouer
       l'un contre l'autre au tour suivant.
+    - Évite de placer plus de 2 femmes sur un même terrain (ou deux femmes ensemble) si le banc le permet.
     """
     t = LANGUAGES[st.session_state.lang]
     last_round = st.session_state.rounds_results[-1]
@@ -1128,6 +1135,14 @@ def generate_next_round():
 
         for c_num in range(1, num_courts + 1):
             while len(court_players[c_num]) < 4 and unique_candidates:
+                women_on_c = sum(1 for pl in court_players[c_num] if is_woman(pl))
+                if women_on_c >= 2:
+                    men_avail = [cand for cand in unique_candidates if not is_woman(cand)]
+                    if men_avail:
+                        chosen = men_avail[0]
+                        unique_candidates.remove(chosen)
+                        court_players[c_num].append(chosen)
+                        continue
                 court_players[c_num].append(unique_candidates.pop(0))
 
         new_bench = sorted(list(forced_bench) + unique_candidates)
