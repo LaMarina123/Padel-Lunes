@@ -1,6 +1,8 @@
 import json
 import os
 import random
+import base64
+import html
 from datetime import date, datetime, time, timedelta
 import streamlit as st
 from fpdf import FPDF
@@ -17,11 +19,71 @@ ADMIN_CODE = "admin"
 
 st.markdown("""
     <style>
-    .round-header { background-color: #2C3E50; color: white; padding: 10px; border-radius: 8px; font-weight: bold; margin-top: 20px; margin-bottom: 10px; }
-    .court-card { background-color: #E8F4F8; border-left: 5px solid #007FFF; padding: 15px; border-radius: 8px; margin-bottom: 10px; }
-    .bench-card { background-color: #FEF9E7; border-left: 5px solid #F1C40F; padding: 15px; border-radius: 8px; margin-top: 10px; color: #7D6608; }
-    .history-box { background-color: #F8F9FA; border: 1px solid #D6DBDF; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
-    .future-box { background-color: #EAFAF1; border-left: 5px solid #2ECC71; border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    /* ---------- Bannière ---------- */
+    .hero { position: relative; display: flex; align-items: center; gap: 1.2rem; overflow: hidden;
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 60%, #2563EB 100%);
+            border-radius: 22px; padding: 1.4rem 1.8rem; margin-bottom: 1rem;
+            box-shadow: 0 8px 24px rgba(30, 58, 138, 0.25); }
+    .hero::after { content: ""; position: absolute; right: -50px; top: -60px; width: 200px; height: 200px;
+                   border-radius: 50%; background: #D4F23A; opacity: 0.18; }
+    .hero-ball { flex: 0 0 64px; height: 64px; border-radius: 50%; background: #D4F23A;
+                 display: flex; align-items: center; justify-content: center; font-size: 2rem;
+                 box-shadow: 0 0 0 5px rgba(212, 242, 58, 0.3); }
+    .hero-logo { height: 64px; border-radius: 12px; background: #FFFFFF; padding: 4px; }
+    .hero-title { font-size: 2.2rem; font-weight: 800; color: #FFFFFF; line-height: 1.1; letter-spacing: -0.02em; }
+    .hero-sub { color: #BFD3FF; font-size: 0.95rem; margin-top: 0.3rem; }
+
+    /* ---------- Indicateurs ---------- */
+    .stat-row { display: flex; gap: 0.8rem; margin: 0.4rem 0 1rem 0; }
+    .stat { flex: 1; background: #F1F5F9; border: 1px solid #E2E8F0; border-radius: 16px; padding: 0.7rem 1rem; text-align: center; }
+    .stat-val { font-size: 1.7rem; font-weight: 800; color: #1E3A8A; line-height: 1.2; }
+    .stat-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: #64748B; }
+
+    /* ---------- Tours ---------- */
+    .round-header { display: flex; align-items: center; gap: 0.8rem; margin: 1.6rem 0 0.8rem 0;
+                    padding-bottom: 0.5rem; border-bottom: 2px solid rgba(100, 116, 139, 0.3); }
+    .round-num { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: #1E3A8A; color: #FFFFFF;
+                 font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .round-title { font-weight: 800; font-size: 1.15rem; }
+    .round-time { margin-left: auto; background: #D4F23A; color: #1A2E05; border-radius: 999px;
+                  padding: 0.15rem 0.8rem; font-size: 0.82rem; font-weight: 700; }
+
+    /* ---------- Terrains ---------- */
+    .court-card { background: linear-gradient(180deg, #1D4ED8 0%, #2563EB 100%); color: #FFFFFF;
+                  border: 3px solid #FFFFFF; outline: 2px solid #1E3A8A; border-radius: 14px;
+                  padding: 0.9rem; margin: 3px 3px 0.6rem 3px; }
+    .court-title { font-weight: 800; font-size: 0.95rem; margin-bottom: 0.6rem; color: #FFFFFF; }
+    .team { background: rgba(255, 255, 255, 0.14); border-radius: 10px; padding: 0.5rem 0.75rem;
+            font-weight: 600; color: #FFFFFF; line-height: 1.3; }
+    .team-label { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.75; }
+    .team.win { background: #D4F23A; color: #1A2E05; }
+    .team.lose { opacity: 0.55; }
+    .vs { display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0; font-weight: 800;
+          color: #D4F23A; letter-spacing: 0.2em; font-size: 0.8rem; }
+    .vs::before, .vs::after { content: ""; flex: 1; height: 2px; background: rgba(255, 255, 255, 0.55); }
+
+    /* ---------- Banc, future date ---------- */
+    .bench-card { background: #FEF9C3; border-left: 5px solid #EAB308; padding: 0.8rem 1rem;
+                  border-radius: 12px; margin: 0.4rem 0 0.8rem 0; color: #713F12; }
+    .history-box { background: #F8FAFC; border: 1px solid #D6DBDF; border-radius: 12px; padding: 12px; margin-bottom: 10px; color: #0F172A; }
+    .future-box { background: #ECFDF5; border-left: 5px solid #10B981; border-radius: 12px;
+                  padding: 12px; margin: 10px 0; color: #064E3B; }
+
+    /* ---------- Onglets ---------- */
+    .stTabs [data-baseweb="tab-list"] { gap: 0.4rem; }
+    .stTabs [data-baseweb="tab"] { border-radius: 999px; padding: 0.4rem 1.2rem; font-weight: 600; }
+    .stTabs [aria-selected="true"] { background: #1E3A8A; }
+    .stTabs [aria-selected="true"] p { color: #FFFFFF !important; }
+    .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] { display: none; }
+
+    /* ---------- Boutons ---------- */
+    div.stButton > button, div.stDownloadButton > button { border-radius: 12px; font-weight: 600; transition: all 0.2s ease; }
+    div.stButton > button:hover, div.stDownloadButton > button:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12); }
+    div.stButton > button[kind="primary"], div.stButton > button[data-testid="stBaseButton-primary"],
+    div.stDownloadButton > button[kind="primary"], div.stDownloadButton > button[data-testid="stBaseButton-primary"] {
+        background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%) !important; color: #FFFFFF !important; border: none !important; }
+    div.stButton > button[kind="primary"] *, div.stButton > button[data-testid="stBaseButton-primary"] *,
+    div.stDownloadButton > button[kind="primary"] *, div.stDownloadButton > button[data-testid="stBaseButton-primary"] * { color: #FFFFFF !important; }
     </style>
 """, unsafe_allow_html=True)
 
@@ -73,6 +135,9 @@ LANGUAGES = {
             ])
         ],
         "config_title": "### ⚙️ Paramètres de Session",
+        "tab_session": "⚙️ Session", "tab_matchs": "🎾 Matchs", "tab_memoire": "🧠 Mémoire",
+        "metric_players": "Joueurs", "metric_courts": "Terrains", "metric_rounds": "Tours",
+        "empty_matches": "Aucun tirage pour le moment : choisissez les joueurs dans l'onglet Session, puis lancez le tirage au sort.",
         "lang_select": "Choisir la langue :",
         "session_date": "Date de la session :",
         "start_time": "Heure de début :",
@@ -190,6 +255,9 @@ LANGUAGES = {
             ])
         ],
         "config_title": "### ⚙️ Session Settings",
+        "tab_session": "⚙️ Session", "tab_matchs": "🎾 Matches", "tab_memoire": "🧠 Memory",
+        "metric_players": "Players", "metric_courts": "Courts", "metric_rounds": "Rounds",
+        "empty_matches": "No draw yet: pick today's players in the Session tab, then start the random draw.",
         "lang_select": "Choose language:",
         "session_date": "Session date:",
         "start_time": "Start time:",
@@ -307,6 +375,9 @@ LANGUAGES = {
             ])
         ],
         "config_title": "### ⚙️ Configuración de la Sesión",
+        "tab_session": "⚙️ Sesión", "tab_matchs": "🎾 Partidos", "tab_memoire": "🧠 Memoria",
+        "metric_players": "Jugadores", "metric_courts": "Pistas", "metric_rounds": "Rondas",
+        "empty_matches": "Aún no hay sorteo: elige los jugadores en la pestaña Sesión y lanza el sorteo inicial.",
         "lang_select": "Elegir idioma:",
         "session_date": "Fecha de la sesión:",
         "start_time": "Hora de inicio:",
@@ -604,29 +675,47 @@ if st.session_state.pending_session_load is not None:
 active_lang = st.session_state.lang
 t_top = LANGUAGES[active_lang]
 
-col_logo, col_title, col_top_btn = st.columns([1, 3.2, 1.3])
-with col_logo:
-    logo_path = os.path.expanduser("~/Downloads/logo.png")
-    if os.path.exists(logo_path):
-        st.image(logo_path, width=120)
-    elif os.path.exists("logo.png"):
-        st.image("logo.png", width=120)
-    else:
-        st.info(t_top["logo_info"])
+def logo_data_uri():
+    for chemin_logo in (os.path.expanduser("~/Downloads/logo.png"), "logo.png"):
+        if os.path.exists(chemin_logo):
+            try:
+                with open(chemin_logo, "rb") as f_logo:
+                    return "data:image/png;base64," + base64.b64encode(f_logo.read()).decode()
+            except Exception:
+                pass
+    return None
 
-with col_title:
-    st.title("Padel Lunes")
-    st.subheader(t_top["subtitle"])
+logo_uri = logo_data_uri()
+logo_html = f"<img class='hero-logo' src='{logo_uri}' alt='logo'>" if logo_uri else "<div class='hero-ball'>🎾</div>"
+st.markdown(
+    "<div class='hero'>"
+    + logo_html
+    + "<div><div class='hero-title'>Padel Lunes</div>"
+    + f"<div class='hero-sub'>{t_top['subtitle']}</div></div>"
+    + "</div>",
+    unsafe_allow_html=True
+)
 
+col_fr, col_en, col_es, col_top_btn = st.columns([1, 1, 1, 1.9])
+with col_fr:
+    if st.button("🇫🇷 Français", use_container_width=True, type="primary" if st.session_state.lang == "Français" else "secondary", key="btn_lang_fr"):
+        st.session_state.lang = "Français"
+        st.rerun()
+with col_en:
+    if st.button("🇬🇧 English", use_container_width=True, type="primary" if st.session_state.lang == "English" else "secondary", key="btn_lang_en"):
+        st.session_state.lang = "English"
+        st.rerun()
+with col_es:
+    if st.button("🇪🇸 Español", use_container_width=True, type="primary" if st.session_state.lang == "Español" else "secondary", key="btn_lang_es"):
+        st.session_state.lang = "Español"
+        st.rerun()
 with col_top_btn:
-    st.markdown("<br>", unsafe_allow_html=True)
     st.download_button(
         label=t_top["top_guide_btn"],
         data=build_guide_pdf_bytes(active_lang),
         file_name=t_top["guide_pdf_filename"],
         mime="application/pdf",
         use_container_width=True,
-        type="primary",
         key=f"top_guide_dl_{active_lang}"
     )
 
@@ -669,179 +758,166 @@ with st.expander(t_guide["guide_expander"], expanded=False):
             key=f"dl_guide_other_{lk2}"
         )
 
-col_config, col_players = st.columns(2)
+tab_session, tab_matchs, tab_memoire = st.tabs([
+    LANGUAGES[active_lang]["tab_session"],
+    LANGUAGES[active_lang]["tab_matchs"],
+    LANGUAGES[active_lang]["tab_memoire"],
+])
 
-with col_config:
-    t = LANGUAGES[st.session_state.lang]
-    st.markdown(t["config_title"])
+with tab_session:
+    col_config, col_players = st.columns(2)
 
-    st.markdown(f"**{t['lang_select']}**")
-    col_fr, col_en, col_es = st.columns(3)
-    with col_fr:
-        is_fr_active = st.session_state.lang == "Français"
-        if st.button("🇫🇷 Français", use_container_width=True, type="primary" if is_fr_active else "secondary", key="btn_lang_fr"):
-            st.session_state.lang = "Français"
-            st.rerun()
-    with col_en:
-        is_en_active = st.session_state.lang == "English"
-        if st.button("🇬🇧 English", use_container_width=True, type="primary" if is_en_active else "secondary", key="btn_lang_en"):
-            st.session_state.lang = "English"
-            st.rerun()
-    with col_es:
-        is_es_active = st.session_state.lang == "Español"
-        if st.button("🇪🇸 Español", use_container_width=True, type="primary" if is_es_active else "secondary", key="btn_lang_es"):
-            st.session_state.lang = "Español"
-            st.rerun()
+    with col_config:
+        t = LANGUAGES[st.session_state.lang]
+        st.markdown(t["config_title"])
 
-    t = LANGUAGES[st.session_state.lang]
-    st.markdown("<br>", unsafe_allow_html=True)
+        col_d1, col_d2 = st.columns(2)
+        with col_d1:
+            session_date = st.date_input(t["session_date"], value=st.session_state.get("di_session_date", datetime.today().date()), format="DD/MM/YYYY", key="di_session_date")
+        with col_d2:
+            start_time = st.time_input(t["start_time"], value=st.session_state.get("ti_start_time", datetime.strptime("09:00", "%H:%M").time()), step=600, key="ti_start_time")
 
-    col_d1, col_d2 = st.columns(2)
-    with col_d1:
-        session_date = st.date_input(t["session_date"], value=st.session_state.get("di_session_date", datetime.today().date()), format="DD/MM/YYYY", key="di_session_date")
-    with col_d2:
-        start_time = st.time_input(t["start_time"], value=st.session_state.get("ti_start_time", datetime.strptime("09:00", "%H:%M").time()), step=600, key="ti_start_time")
+        court_count = st.selectbox(t["courts_available"], [1, 2, 3, 4], index=1, key="sb_court_count")
+        total_time_str = st.selectbox(t["rental_time"], ["1h30 (90 min)", "2h00 (120 min)"], index=0, key="sb_total_time")
+        total_time = 90 if "90" in total_time_str else 120
+        match_time = st.selectbox(t["match_duration"], [20, 30], index=0, key="sb_match_time")
 
-    court_count = st.selectbox(t["courts_available"], [1, 2, 3, 4], index=1, key="sb_court_count")
-    total_time_str = st.selectbox(t["rental_time"], ["1h30 (90 min)", "2h00 (120 min)"], index=0, key="sb_total_time")
-    total_time = 90 if "90" in total_time_str else 120
-    match_time = st.selectbox(t["match_duration"], [20, 30], index=0, key="sb_match_time")
 
-with col_players:
-    t = LANGUAGES[st.session_state.lang]
+    with col_players:
+        t = LANGUAGES[st.session_state.lang]
 
-    expander_label = (
-        t["player_management_unlocked"].format(len(st.session_state.players))
-        if st.session_state.admin_unlocked
-        else t["player_management"].format(len(st.session_state.players))
-    )
+        expander_label = (
+            t["player_management_unlocked"].format(len(st.session_state.players))
+            if st.session_state.admin_unlocked
+            else t["player_management"].format(len(st.session_state.players))
+        )
 
-    with st.expander(expander_label, expanded=st.session_state.admin_unlocked):
-        if not st.session_state.admin_unlocked:
-            st.caption(t["admin_prompt"])
-            col_pwd, col_unlock = st.columns([3, 1])
-            with col_pwd:
-                entered_code = st.text_input(
-                    t["admin_prompt"],
-                    type="password",
-                    placeholder=t["admin_placeholder"],
-                    label_visibility="collapsed",
-                    key="admin_code_input"
-                )
-            with col_unlock:
-                if st.button(t["admin_unlock_btn"], use_container_width=True, key="btn_admin_unlock"):
-                    if entered_code == ADMIN_CODE:
-                        st.session_state.admin_unlocked = True
-                        st.rerun()
-                    else:
-                        st.error(t["admin_error"])
-        else:
-            if st.session_state.admin_add_feedback:
-                fb_name, fb_gender = st.session_state.admin_add_feedback
-                st.success(t["add_success"].format(fb_name, fb_gender))
-                st.session_state.admin_add_feedback = None
+        with st.expander(expander_label, expanded=st.session_state.admin_unlocked):
+            if not st.session_state.admin_unlocked:
+                st.caption(t["admin_prompt"])
+                col_pwd, col_unlock = st.columns([3, 1])
+                with col_pwd:
+                    entered_code = st.text_input(
+                        t["admin_prompt"],
+                        type="password",
+                        placeholder=t["admin_placeholder"],
+                        label_visibility="collapsed",
+                        key="admin_code_input"
+                    )
+                with col_unlock:
+                    if st.button(t["admin_unlock_btn"], use_container_width=True, key="btn_admin_unlock"):
+                        if entered_code == ADMIN_CODE:
+                            st.session_state.admin_unlocked = True
+                            st.rerun()
+                        else:
+                            st.error(t["admin_error"])
+            else:
+                if st.session_state.admin_add_feedback:
+                    fb_name, fb_gender = st.session_state.admin_add_feedback
+                    st.success(t["add_success"].format(fb_name, fb_gender))
+                    st.session_state.admin_add_feedback = None
 
-            col_add_input, col_add_gender, col_add_btn = st.columns([2.4, 1.1, 1.2])
-            with col_add_input:
-                new_player = st.text_input(
-                    t["add_placeholder"],
-                    key="add_player_input",
-                    label_visibility="collapsed",
-                    placeholder=t["add_placeholder"]
-                )
-            with col_add_gender:
-                new_player_gender = st.selectbox(
-                    t["gender_label"],
-                    options=["F", "M"],
-                    index=1,
-                    label_visibility="collapsed",
-                    key="sb_add_player_gender"
-                )
-            with col_add_btn:
-                if st.button(t["add_btn"], use_container_width=True, key="btn_add_player"):
-                    cleaned_name = new_player.strip()
-                    if cleaned_name and cleaned_name not in st.session_state.players_gender:
-                        st.session_state.players_gender[cleaned_name] = new_player_gender
-                        st.session_state.players = sorted(list(st.session_state.players_gender.keys()))
-                        save_players_data(st.session_state.players_gender)
-                        st.session_state.clear_add_player_input = True
-                        st.session_state.admin_add_feedback = (cleaned_name, new_player_gender)
-                        st.rerun()
-
-            col_del_select, col_del_btn = st.columns([3.5, 1.2])
-            with col_del_select:
-                del_options = [t["del_placeholder"]] + [
-                    f"{p} ({st.session_state.players_gender.get(p, 'M')})"
-                    for p in sorted(st.session_state.players)
-                ]
-                player_to_delete_label = st.selectbox(
-                    t["del_placeholder"],
-                    del_options,
-                    label_visibility="collapsed",
-                    key="sb_del_player"
-                )
-            with col_del_btn:
-                if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
-                    if player_to_delete_label and player_to_delete_label != t["del_placeholder"]:
-                        raw_del_name = player_to_delete_label.rsplit(" (", 1)[0]
-                        if raw_del_name in st.session_state.players_gender:
-                            del st.session_state.players_gender[raw_del_name]
+                col_add_input, col_add_gender, col_add_btn = st.columns([2.4, 1.1, 1.2])
+                with col_add_input:
+                    new_player = st.text_input(
+                        t["add_placeholder"],
+                        key="add_player_input",
+                        label_visibility="collapsed",
+                        placeholder=t["add_placeholder"]
+                    )
+                with col_add_gender:
+                    new_player_gender = st.selectbox(
+                        t["gender_label"],
+                        options=["F", "M"],
+                        index=1,
+                        label_visibility="collapsed",
+                        key="sb_add_player_gender"
+                    )
+                with col_add_btn:
+                    if st.button(t["add_btn"], use_container_width=True, key="btn_add_player"):
+                        cleaned_name = new_player.strip()
+                        if cleaned_name and cleaned_name not in st.session_state.players_gender:
+                            st.session_state.players_gender[cleaned_name] = new_player_gender
                             st.session_state.players = sorted(list(st.session_state.players_gender.keys()))
                             save_players_data(st.session_state.players_gender)
+                            st.session_state.clear_add_player_input = True
+                            st.session_state.admin_add_feedback = (cleaned_name, new_player_gender)
                             st.rerun()
 
-            view_btn_label = (
-                t["view_list_hide_btn"]
-                if st.session_state.show_admin_player_list
-                else t["view_list_show_btn"].format(len(st.session_state.players))
-            )
-            if st.button(view_btn_label, use_container_width=True, key="btn_toggle_admin_list"):
-                st.session_state.show_admin_player_list = not st.session_state.show_admin_player_list
-                st.rerun()
+                col_del_select, col_del_btn = st.columns([3.5, 1.2])
+                with col_del_select:
+                    del_options = [t["del_placeholder"]] + [
+                        f"{p} ({st.session_state.players_gender.get(p, 'M')})"
+                        for p in sorted(st.session_state.players)
+                    ]
+                    player_to_delete_label = st.selectbox(
+                        t["del_placeholder"],
+                        del_options,
+                        label_visibility="collapsed",
+                        key="sb_del_player"
+                    )
+                with col_del_btn:
+                    if st.button(t["del_btn"], use_container_width=True, type="secondary", key="btn_del_player"):
+                        if player_to_delete_label and player_to_delete_label != t["del_placeholder"]:
+                            raw_del_name = player_to_delete_label.rsplit(" (", 1)[0]
+                            if raw_del_name in st.session_state.players_gender:
+                                del st.session_state.players_gender[raw_del_name]
+                                st.session_state.players = sorted(list(st.session_state.players_gender.keys()))
+                                save_players_data(st.session_state.players_gender)
+                                st.rerun()
 
-            if st.session_state.show_admin_player_list:
-                women_sorted = sorted([p for p, g in st.session_state.players_gender.items() if g == "F"])
-                men_sorted = sorted([p for p, g in st.session_state.players_gender.items() if g != "F"])
-                col_lw, col_lm = st.columns(2)
-                with col_lw:
-                    st.markdown(f"**{t['view_list_women'].format(len(women_sorted))}**")
-                    st.markdown("\n".join([f"- {w} (F)" for w in women_sorted]) if women_sorted else "-")
-                with col_lm:
-                    st.markdown(f"**{t['view_list_men'].format(len(men_sorted))}**")
-                    st.markdown("\n".join([f"- {m} (M)" for m in men_sorted]) if men_sorted else "-")
-
-            if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
-                st.session_state.admin_unlocked = False
-                st.session_state.show_admin_player_list = False
-                st.rerun()
-
-    st.markdown("---")
-    current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
-
-    selected_players = st.multiselect(
-        t["select_today"].format(len(current_selected)),
-        options=sorted(st.session_state.players),
-        default=current_selected,
-        placeholder=t["select_placeholder"],
-        key="ms_players_today"
-    )
-
-    excluded_by_round = {}
-    if selected_players:
-        total_rounds_preview = total_time // match_time
-        preview_dt = datetime.combine(session_date, start_time)
-        with st.expander(t["exclude_expander"], expanded=False):
-            for r in range(1, total_rounds_preview + 1):
-                r_time_str = preview_dt.strftime("%H:%M")
-                preview_dt += timedelta(minutes=match_time)
-                prev_excl = [p for p in st.session_state.get(f"excl_round_{r}", []) if p in selected_players]
-                excluded_by_round[r] = st.multiselect(
-                    t["exclude_round_label"].format(r, r_time_str),
-                    options=sorted(selected_players),
-                    default=prev_excl,
-                    placeholder=t["exclude_placeholder"],
-                    key=f"excl_round_{r}"
+                view_btn_label = (
+                    t["view_list_hide_btn"]
+                    if st.session_state.show_admin_player_list
+                    else t["view_list_show_btn"].format(len(st.session_state.players))
                 )
+                if st.button(view_btn_label, use_container_width=True, key="btn_toggle_admin_list"):
+                    st.session_state.show_admin_player_list = not st.session_state.show_admin_player_list
+                    st.rerun()
+
+                if st.session_state.show_admin_player_list:
+                    women_sorted = sorted([p for p, g in st.session_state.players_gender.items() if g == "F"])
+                    men_sorted = sorted([p for p, g in st.session_state.players_gender.items() if g != "F"])
+                    col_lw, col_lm = st.columns(2)
+                    with col_lw:
+                        st.markdown(f"**{t['view_list_women'].format(len(women_sorted))}**")
+                        st.markdown("\n".join([f"- {w} (F)" for w in women_sorted]) if women_sorted else "-")
+                    with col_lm:
+                        st.markdown(f"**{t['view_list_men'].format(len(men_sorted))}**")
+                        st.markdown("\n".join([f"- {m} (M)" for m in men_sorted]) if men_sorted else "-")
+
+                if st.button(t["admin_lock_btn"], use_container_width=True, key="btn_admin_lock"):
+                    st.session_state.admin_unlocked = False
+                    st.session_state.show_admin_player_list = False
+                    st.rerun()
+
+        st.markdown("---")
+        current_selected = [p for p in st.session_state.get("ms_players_today", []) if p in st.session_state.players]
+
+        selected_players = st.multiselect(
+            t["select_today"].format(len(current_selected)),
+            options=sorted(st.session_state.players),
+            default=current_selected,
+            placeholder=t["select_placeholder"],
+            key="ms_players_today"
+        )
+
+        excluded_by_round = {}
+        if selected_players:
+            total_rounds_preview = total_time // match_time
+            preview_dt = datetime.combine(session_date, start_time)
+            with st.expander(t["exclude_expander"], expanded=False):
+                for r in range(1, total_rounds_preview + 1):
+                    r_time_str = preview_dt.strftime("%H:%M")
+                    preview_dt += timedelta(minutes=match_time)
+                    prev_excl = [p for p in st.session_state.get(f"excl_round_{r}", []) if p in selected_players]
+                    excluded_by_round[r] = st.multiselect(
+                        t["exclude_round_label"].format(r, r_time_str),
+                        options=sorted(selected_players),
+                        default=prev_excl,
+                        placeholder=t["exclude_placeholder"],
+                        key=f"excl_round_{r}"
+                    )
 
 def persist_current_session():
     """Enregistre la session courante dans la mémoire globale."""
@@ -874,7 +950,7 @@ def persist_current_session():
 --- MÉMOIRE : TOUTES LES SESSIONS & FUTURE DATE ---
 """
 t = LANGUAGES[st.session_state.lang]
-with st.expander(t["memory_expander"], expanded=True):
+with tab_memoire:
     col_m1, col_m2 = st.columns([1.15, 1.35])
 
     with col_m1:
@@ -1379,97 +1455,123 @@ def build_schedule_pdf_bytes(rounds):
     raw = pdf.output(dest="S")
     return raw.encode("latin-1") if isinstance(raw, str) else bytes(raw)
 
-st.markdown("---")
 t = LANGUAGES[st.session_state.lang]
-col_b1, col_b2, col_b3 = st.columns(3)
 
-with col_b1:
-    if st.button(t["btn_generate"], use_container_width=True, type="primary", key="btn_generate_matches"):
-        generate_round_1()
-
-with col_b2:
-    if st.button(t["btn_reset"], use_container_width=True, key="btn_reset_draws"):
-        st.session_state.rounds_results = []
-        st.session_state.bench_stats = {}
-        st.rerun()
-
-if st.session_state.rounds_results:
-    with col_b3:
-        st.download_button(
-            label=t["btn_download"],
-            data=build_schedule_pdf_bytes(st.session_state.rounds_results),
-            file_name=t["pdf_filename"],
-            mime="application/pdf",
-            use_container_width=True
-        )
-
-    if st.session_state.bench_stats:
-        with st.expander(t["stats_expander"], expanded=False):
-            stats_sorted = sorted(st.session_state.bench_stats.items(), key=lambda x: (-x[1], x[0]))
-            cols_stats = st.columns(4)
-            for idx, (player_name, count) in enumerate(stats_sorted):
-                with cols_stats[idx % 4]:
-                    st.write(f"**{player_name}** : {count} {t['pause_unit']}")
-
-    st.markdown(t["schedule_title"])
+with tab_matchs:
     max_rounds = total_time // match_time
+    stats_slot = st.empty()
 
-    for r_idx, r in enumerate(st.session_state.rounds_results):
-        st.markdown(f"<div class='round-header'>🔄 {t['pdf_tour']} {r['round_num']} - {r.get('time_str', '')} ({r['duration_str']})</div>", unsafe_allow_html=True)
+    col_b1, col_b2, col_b3 = st.columns(3)
 
-        num_r_courts = len(r['courts'])
-        court_cols = st.columns(num_r_courts)
-        for i, c in enumerate(r['courts']):
-            with court_cols[i]:
-                if c['court'] == 1:
-                    c_title = t['court_top']
-                elif c['court'] == num_r_courts:
-                    c_title = t['court_bottom'].format(c['court'])
-                else:
-                    c_title = f"{t['court_label']} {c['court']}"
+    with col_b1:
+        if st.button(t["btn_generate"], use_container_width=True, type="primary", key="btn_generate_matches"):
+            generate_round_1()
 
-                t1_badge = "✅ " if c.get("winner") == "t1" else ("❌ " if c.get("winner") == "t2" else "")
-                t2_badge = "✅ " if c.get("winner") == "t2" else ("❌ " if c.get("winner") == "t1" else "")
-
-                st.markdown(f"""
-                <div class='court-card'>
-                    <b>{c_title}</b><br><br>
-                    👥 <b>{t['team1_label']}</b> {t1_badge}{c['t1'][0]} + {c['t1'][1]}<br>
-                    <span style='color:red; font-weight:bold;'>VS</span><br>
-                    👥 <b>{t['team2_label']}</b> {t2_badge}{c['t2'][0]} + {c['t2'][1]}
-                </div>
-                """, unsafe_allow_html=True)
-
-                options_res = [t["pending_option"], t["win_t1"], t["win_t2"]]
-                current_idx = 0
-                if c.get("winner") == "t1":
-                    current_idx = 1
-                elif c.get("winner") == "t2":
-                    current_idx = 2
-
-                is_locked = (r_idx < len(st.session_state.rounds_results) - 1)
-                choice = st.selectbox(
-                    t["result_label"],
-                    options_res,
-                    index=current_idx,
-                    key=f"res_r{r['round_num']}_c{c['court']}",
-                    disabled=is_locked
-                )
-
-                new_winner = "t1" if choice == t["win_t1"] else ("t2" if choice == t["win_t2"] else None)
-                if new_winner != c.get("winner"):
-                    st.session_state.rounds_results[r_idx]["courts"][i]["winner"] = new_winner
-                    persist_current_session()
-                    st.rerun()
-
-        if r['bench']:
-            st.markdown(f"<div class='bench-card'>{t['bench_label']}{', '.join(r['bench'])}</div>", unsafe_allow_html=True)
-
-    current_round_count = len(st.session_state.rounds_results)
-    if current_round_count < max_rounds:
-        st.markdown("<br>", unsafe_allow_html=True)
-        if st.button(t["btn_next_round"].format(current_round_count + 1), use_container_width=True, type="primary", key="btn_generate_next"):
-            generate_next_round()
+    with col_b2:
+        if st.button(t["btn_reset"], use_container_width=True, key="btn_reset_draws"):
+            st.session_state.rounds_results = []
+            st.session_state.bench_stats = {}
             st.rerun()
-    else:
-        st.success(t["max_rounds_reached"].format(max_rounds))
+
+    stats_slot.markdown(
+        "<div class='stat-row'>"
+        f"<div class='stat'><div class='stat-val'>{len(selected_players)}</div><div class='stat-lbl'>{t['metric_players']}</div></div>"
+        f"<div class='stat'><div class='stat-val'>{court_count}</div><div class='stat-lbl'>{t['metric_courts']}</div></div>"
+        f"<div class='stat'><div class='stat-val'>{len(st.session_state.rounds_results)}/{max_rounds}</div><div class='stat-lbl'>{t['metric_rounds']}</div></div>"
+        "</div>",
+        unsafe_allow_html=True
+    )
+
+    if not st.session_state.rounds_results:
+        st.info(t["empty_matches"])
+
+    if st.session_state.rounds_results:
+        with col_b3:
+            st.download_button(
+                label=t["btn_download"],
+                data=build_schedule_pdf_bytes(st.session_state.rounds_results),
+                file_name=t["pdf_filename"],
+                mime="application/pdf",
+                use_container_width=True
+            )
+
+        if st.session_state.bench_stats:
+            with st.expander(t["stats_expander"], expanded=False):
+                stats_sorted = sorted(st.session_state.bench_stats.items(), key=lambda x: (-x[1], x[0]))
+                cols_stats = st.columns(4)
+                for idx, (player_name, count) in enumerate(stats_sorted):
+                    with cols_stats[idx % 4]:
+                        st.write(f"**{player_name}** : {count} {t['pause_unit']}")
+
+        st.markdown(t["schedule_title"])
+
+        for r_idx, r in enumerate(st.session_state.rounds_results):
+            st.markdown(
+                f"<div class='round-header'><span class='round-num'>{r['round_num']}</span>"
+                f"<span class='round-title'>{t['pdf_tour']} {r['round_num']}</span>"
+                f"<span class='round-time'>🕒 {r.get('time_str', '')} · {r['duration_str']}</span></div>",
+                unsafe_allow_html=True
+            )
+
+            num_r_courts = len(r['courts'])
+            court_cols = st.columns(num_r_courts)
+            for i, c in enumerate(r['courts']):
+                with court_cols[i]:
+                    if c['court'] == 1:
+                        c_title = t['court_top']
+                    elif c['court'] == num_r_courts:
+                        c_title = t['court_bottom'].format(c['court'])
+                    else:
+                        c_title = f"{t['court_label']} {c['court']}"
+
+                    t1_badge = "✅ " if c.get("winner") == "t1" else ("❌ " if c.get("winner") == "t2" else "")
+                    t2_badge = "✅ " if c.get("winner") == "t2" else ("❌ " if c.get("winner") == "t1" else "")
+                    t1_cls = "win" if c.get("winner") == "t1" else ("lose" if c.get("winner") == "t2" else "")
+                    t2_cls = "win" if c.get("winner") == "t2" else ("lose" if c.get("winner") == "t1" else "")
+
+                    st.markdown(
+                        "<div class='court-card'>"
+                        f"<div class='court-title'>{c_title}</div>"
+                        f"<div class='team {t1_cls}'><span class='team-label'>{t['team1_label']}</span>"
+                        f"{t1_badge}{html.escape(c['t1'][0])} + {html.escape(c['t1'][1])}</div>"
+                        "<div class='vs'>VS</div>"
+                        f"<div class='team {t2_cls}'><span class='team-label'>{t['team2_label']}</span>"
+                        f"{t2_badge}{html.escape(c['t2'][0])} + {html.escape(c['t2'][1])}</div>"
+                        "</div>",
+                        unsafe_allow_html=True
+                    )
+
+                    options_res = [t["pending_option"], t["win_t1"], t["win_t2"]]
+                    current_idx = 0
+                    if c.get("winner") == "t1":
+                        current_idx = 1
+                    elif c.get("winner") == "t2":
+                        current_idx = 2
+
+                    is_locked = (r_idx < len(st.session_state.rounds_results) - 1)
+                    choice = st.selectbox(
+                        t["result_label"],
+                        options_res,
+                        index=current_idx,
+                        key=f"res_r{r['round_num']}_c{c['court']}",
+                        disabled=is_locked
+                    )
+
+                    new_winner = "t1" if choice == t["win_t1"] else ("t2" if choice == t["win_t2"] else None)
+                    if new_winner != c.get("winner"):
+                        st.session_state.rounds_results[r_idx]["courts"][i]["winner"] = new_winner
+                        persist_current_session()
+                        st.rerun()
+
+            if r['bench']:
+                bench_names = html.escape(", ".join(r['bench']))
+                st.markdown(f"<div class='bench-card'>{t['bench_label']}{bench_names}</div>", unsafe_allow_html=True)
+
+        current_round_count = len(st.session_state.rounds_results)
+        if current_round_count < max_rounds:
+            st.write("")
+            if st.button(t["btn_next_round"].format(current_round_count + 1), use_container_width=True, type="primary", key="btn_generate_next"):
+                generate_next_round()
+                st.rerun()
+        else:
+            st.success(t["max_rounds_reached"].format(max_rounds))
